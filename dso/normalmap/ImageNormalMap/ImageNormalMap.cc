@@ -122,6 +122,7 @@ ImageNormalMap::updateUdimTexture()
                                   sLogEventRegistry,
                                   get(attrTexture),
                                   ispc::TEXTURE_GAMMA_OFF,
+                                  "raw",
                                   wrapS,
                                   wrapT,
                                   get(attrUseDefaultValue),
@@ -162,6 +163,7 @@ ImageNormalMap::updateBasicTexture()
 
         if (!mTexture->update(get(attrTexture),
                               ispc::TEXTURE_GAMMA_OFF,
+                              "raw",
                               wrapS,
                               wrapT,
                               get(attrUseDefaultValue),
@@ -338,4 +340,3 @@ ImageNormalMap::sampleNormal(const scene_rdl2::rdl2::NormalMap* self,
     // Toksvig normal anti-aliasing technique in Dwa materials.
     *sample = renderN;
 }
-
