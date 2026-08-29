@@ -73,10 +73,9 @@ void
 ProjectCameraMap_v2::update()
 {
     // Update BasicTexture and make sure it is valid
-    if (hasChanged(attrTexture) || hasChanged(attrGamma)) {
+    if (hasChanged(attrTexture)) {
         std::string errorStr;
         if (!mTexture->update(get(attrTexture),
-                              static_cast<ispc::TEXTURE_GammaMode>(get(attrGamma)),
                               "auto",
                               moonray::shading::WrapType::Clamp,      // wrapS
                               moonray::shading::WrapType::Clamp,      // wrapT

@@ -121,7 +121,6 @@ ImageNormalMap::updateUdimTexture()
         if (!mUdimTexture->update(this,
                                   sLogEventRegistry,
                                   get(attrTexture),
-                                  ispc::TEXTURE_GAMMA_OFF,
                                   "raw",
                                   wrapS,
                                   wrapT,
@@ -162,7 +161,6 @@ ImageNormalMap::updateBasicTexture()
         }
 
         if (!mTexture->update(get(attrTexture),
-                              ispc::TEXTURE_GAMMA_OFF,
                               "raw",
                               wrapS,
                               wrapT,

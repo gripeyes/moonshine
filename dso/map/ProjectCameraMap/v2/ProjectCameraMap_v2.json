@@ -73,18 +73,6 @@
             "enable if": {
                 "aspect_ratio_source": "1"
             }
-        },
-        "attrGamma": {
-            "name": "gamma",
-            "type": "Int",
-            "default": "2",
-            "flags": "FLAGS_ENUMERABLE",
-            "enum": {
-                "off": "0",
-                "on": "1",
-                "auto": "2"
-            },
-            "comment": "Controls application of gamma to images (off -0, on - 1, auto - 2).   Auto will apply gamma decoding to 8-bit images"
         }
     }
 }

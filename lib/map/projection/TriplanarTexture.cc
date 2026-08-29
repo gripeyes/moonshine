@@ -18,7 +18,7 @@ using namespace scene_rdl2::math;
 TriplanarTexture::TriplanarTexture(
         scene_rdl2::rdl2::Shader *map,
         scene_rdl2::util::Random& rand,
-        const ispc::TEXTURE_GammaMode gammaMode,
+        const std::string& sourceColorSpace,
         const std::string& filename,
         bool active, bool wrap, bool invertS, bool invertT, bool swapST,
         float rotation,
@@ -54,8 +54,7 @@ TriplanarTexture::TriplanarTexture(
     }
 
     mValid = mTexture->update(filename,
-                              gammaMode,
-                              "auto",
+                              sourceColorSpace,
                               wrapS,
                               wrapT,
                               false,            // use default color
@@ -271,7 +270,7 @@ swizzleTriplanarFace(const Vec3f &P,
 
 void
 updateTriplanarMap(scene_rdl2::rdl2::Shader* map,
-                   const ispc::TEXTURE_GammaMode gammaMode,
+                   const std::string& sourceColorSpace,
                    const int randomSeed,
                    const bool randomizeFlip,
                    const bool randomizeOffset,
@@ -300,7 +299,7 @@ updateTriplanarMap(scene_rdl2::rdl2::Shader* map,
         outputTriplanarTextures[i] =
             std::make_unique<projection::TriplanarTexture>(map,
                                                            rand,
-                                                           gammaMode,
+                                                           sourceColorSpace,
                                                            map->get(faceAttrs.mTextureAttrs[i]),
                                                            map->get(faceAttrs.mActiveAttrs[i]),
                                                            map->get(faceAttrs.mWrapAttrs[i]),
@@ -516,4 +515,3 @@ fillTriplanarNormalTextures(const int normalMapEncoding,
 
 } // projection
 } // moonshine
-

@@ -67,7 +67,7 @@ void
 ProjectTriplanarMap_v2::update()
 {
     projection::updateTriplanarMap(this,
-                                   static_cast<ispc::TEXTURE_GammaMode>(get(attrGamma)),
+                                   "auto",
                                    get(attrRandomSeed),
                                    get(attrRandomFlip),
                                    get(attrRandomOffset),
@@ -169,4 +169,3 @@ ProjectTriplanarMap_v2::sample(const scene_rdl2::rdl2::Map* self, moonray::shadi
         ((normal.y > 0.0f) ? tx[1] : tx[4]) * blending.y +
         ((normal.z > 0.0f) ? tx[2] : tx[5]) * blending.z;
 }
-

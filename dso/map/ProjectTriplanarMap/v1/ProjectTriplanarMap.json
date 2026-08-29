@@ -14,18 +14,6 @@
             "default": "false",
             "comment": "Project onto reference positions ('ref_P') and normals ('ref_N')"
         },
-        "attrGamma": {
-            "name": "gamma",
-            "type": "Int",
-            "default": "2",
-            "flags": "FLAGS_ENUMERABLE",
-            "enum": {
-                "off": "0",
-                "on": "1",
-                "auto": "2"
-            },
-            "comment": "Controls application of gamma to images (off -0, on - 1, auto - 2).   Auto will apply gamma decoding to 8-bit images"
-        },
         "attrDebugMode": {
             "name": "debug_mode",
             "type": "Int",
@@ -40,4 +28,3 @@
         }
     }
 }
-

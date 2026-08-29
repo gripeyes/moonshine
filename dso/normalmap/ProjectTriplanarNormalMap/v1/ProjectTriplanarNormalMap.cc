@@ -69,7 +69,7 @@ void
 ProjectTriplanarNormalMap::update()
 {
     projection::updateTriplanarMap(this,
-                                   ispc::TEXTURE_GAMMA_OFF,
+                                   "raw",
                                    get(attrRandomSeed),
                                    get(attrRandomFlip),
                                    get(attrRandomOffset),
@@ -222,4 +222,3 @@ ProjectTriplanarNormalMap::sampleNormal(const NormalMap* self,
     rNormal = bNormalLength * normalize(rNormal);
     *sample = rNormal;
 }
-

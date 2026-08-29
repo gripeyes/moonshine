@@ -73,7 +73,6 @@ ProjectCameraNormalMap::update()
     if (hasChanged(attrTexture)) {
         std::string errorStr;
         if (!mTexture->update(get(attrTexture),
-                              ispc::TEXTURE_GAMMA_OFF,
                               "raw",
                               moonray::shading::WrapType::Clamp, // wrapS
                               moonray::shading::WrapType::Clamp, // wrapT

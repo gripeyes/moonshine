@@ -30,7 +30,7 @@ public:
     TriplanarTexture(
         scene_rdl2::rdl2::Shader *map,
         scene_rdl2::util::Random& rand,
-        const ispc::TEXTURE_GammaMode gammaMode,
+        const std::string& sourceColorSpace,
         const std::string& filename,
         bool active,
         bool wrap,
@@ -140,7 +140,7 @@ void swizzleTriplanarFace(const scene_rdl2::math::Vec3f &P,
     faceAttrs.mScaleAttrs = {attrPXScale, attrPYScale, attrPZScale, attrNXScale, attrNYScale, attrNZScale};
 
 void updateTriplanarMap(scene_rdl2::rdl2::Shader* map,
-                        const ispc::TEXTURE_GammaMode gammaMode,
+                        const std::string& sourceColorSpace,
                         const int randomSeed,
                         const bool randomizeFlip,
                         const bool randomizeOffset,
@@ -192,5 +192,4 @@ void fillTriplanarNormalTextures(const int normalMapEncoding,
 
 } // projection
 } // moonshine
-
 

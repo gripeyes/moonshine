@@ -123,7 +123,6 @@ ProjectPlanarNormalMap::update()
         }
 
         if (!mTexture->update(get(attrTexture),
-                              ispc::TEXTURE_GAMMA_OFF,
                               "raw",
                               wrapS,                            // wrapS
                               wrapT,                            // wrapT
