@@ -124,6 +124,7 @@ ProjectPlanarNormalMap::update()
 
         if (!mTexture->update(get(attrTexture),
                               ispc::TEXTURE_GAMMA_OFF,
+                              "raw",
                               wrapS,                            // wrapS
                               wrapT,                            // wrapT
                               false,                            // use default color
@@ -354,4 +355,3 @@ ProjectPlanarNormalMap::sampleNormal(const NormalMap* self,
     const float bNormalLength = tNormalLength * (blending.x + blending.y + blending.z);
     *sample = bNormalLength * normalize(rNormal);
 }
-
