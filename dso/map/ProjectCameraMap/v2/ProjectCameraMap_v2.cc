@@ -77,6 +77,7 @@ ProjectCameraMap_v2::update()
         std::string errorStr;
         if (!mTexture->update(get(attrTexture),
                               static_cast<ispc::TEXTURE_GammaMode>(get(attrGamma)),
+                              "auto",
                               moonray::shading::WrapType::Clamp,      // wrapS
                               moonray::shading::WrapType::Clamp,      // wrapT
                               false,                      // use default color
@@ -248,4 +249,3 @@ ProjectCameraMap_v2::sample(const scene_rdl2::rdl2::Map *self, moonray::shading:
         }
     }
 }
-

@@ -55,6 +55,7 @@ TriplanarTexture::TriplanarTexture(
 
     mValid = mTexture->update(filename,
                               gammaMode,
+                              "auto",
                               wrapS,
                               wrapT,
                               false,            // use default color
@@ -515,5 +516,4 @@ fillTriplanarNormalTextures(const int normalMapEncoding,
 
 } // projection
 } // moonshine
-
 
