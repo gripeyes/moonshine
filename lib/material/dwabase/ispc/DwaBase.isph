@@ -313,6 +313,7 @@ struct DwaBaseAttributeFuncs
     uniform intptr_t mGetAttrOuterSpecularRefractiveIndex;
     uniform intptr_t mEvalAttrOuterSpecularRoughness;
     uniform intptr_t mGetAttrOuterSpecularRoughening;
+    uniform intptr_t mGetAttrOuterSpecularDarkening;
     uniform intptr_t mEvalAttrOuterSpecularThickness;
     uniform intptr_t mEvalAttrOuterSpecularAttenuationColor;
     uniform intptr_t mGetAttrOuterSpecularUseBending;
@@ -630,6 +631,7 @@ DWABASE_initDwaBaseAttributeFuncs(uniform DwaBaseAttributeFuncs &fns)
     fns.mGetAttrOuterSpecularRefractiveIndex    = 0;
     fns.mEvalAttrOuterSpecularRoughness         = 0;
     fns.mGetAttrOuterSpecularRoughening         = 0;
+    fns.mGetAttrOuterSpecularDarkening          = 0;
     fns.mEvalAttrOuterSpecularThickness         = 0;
     fns.mEvalAttrOuterSpecularAttenuationColor  = 0;
     fns.mGetAttrOuterSpecularUseBending         = 0;

@@ -687,6 +687,17 @@ coatedRoughness(const varying float roughness, const varying float coat, const v
     return lerp(roughness, pow(min(1.0f, r4 + 2.0f * c4), 0.25f), coat);
 }
 
+// Light is reflected back and forth between the coat and the color below, and part of it is absorbed
+// every time, as in the OpenPBR Surface specification
+inline varying Color
+coatDarkening(const varying Color& base, const varying float coat, const varying float coatRefractiveIndex)
+{
+    const varying float r = (coatRefractiveIndex - 1.0f) / (coatRefractiveIndex + 1.0f);
+    const varying float internalReflection =
+        max(0.0f, 1.0f - (1.0f - r * r) / (coatRefractiveIndex * coatRefractiveIndex));
+    return lerp(sWhite, Color_ctor(1.0f - internalReflection) / (sWhite - base * internalReflection), coat);
+}
+
 inline void
 resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
                            const uniform Material *uniform me,
@@ -1047,6 +1058,18 @@ DWABASE_resolveParameters(DWABASELAYERABLE_RESOLVE_PARAMS_FUNC_ARGS)
 
     if (dwaBase->mHints.mRequiresEmissionParams) {
         params->mEmission = max(sBlack, EVALCOLORATTR(dwaBase->mAttrFuncs.mEvalAttrEmission, me, tls, state, Color_ctor(0.0)));
+    }
+
+    if (dwaBase->mHints.mRequiresOuterSpecularParams &&
+        GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularDarkening, me, false)) {
+        if (isEntering(state) && (castsCaustics || !isCausticPath(state))) {
+            const float coat = params->mOuterSpecular;
+            const float ior = params->mOuterSpecularRefractiveIndex;
+            const Color metallicDarkening = coatDarkening(params->mMetallicColor, coat, ior);
+            params->mAlbedo = params->mAlbedo * coatDarkening(params->mAlbedo, coat, ior);
+            params->mMetallicColor = params->mMetallicColor * metallicDarkening;
+            params->mMetallicEdgeColor = params->mMetallicEdgeColor * metallicDarkening;
+        }
     }
 
     resolveAccentParams(dwaBase, me, tls, state, castsCaustics, params);
