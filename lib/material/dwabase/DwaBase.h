@@ -261,6 +261,7 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Int>     mOuterSpecularModel;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mOuterSpecularRefractiveIndex;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mOuterSpecularRoughness;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mOuterSpecularRoughening;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mOuterSpecularThickness;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mOuterSpecularAttenuationColor;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mOuterSpecularUseBending;

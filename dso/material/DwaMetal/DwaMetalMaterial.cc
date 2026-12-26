@@ -51,6 +51,7 @@ collectAttributeKeys()
     keys.mOuterSpecularModel            = attrClearcoatModel;
     keys.mOuterSpecularRefractiveIndex  = attrClearcoatRefractiveIndex;
     keys.mOuterSpecularRoughness        = attrClearcoatRoughness;
+    keys.mOuterSpecularRoughening       = attrClearcoatRoughening;
     keys.mOuterSpecularThickness        = attrClearcoatThickness;
     keys.mOuterSpecularAttenuationColor = attrClearcoatAttenuationColor;
     keys.mOuterSpecularUseBending       = attrClearcoatUseBending;
