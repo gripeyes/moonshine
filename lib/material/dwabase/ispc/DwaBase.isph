@@ -258,6 +258,8 @@ struct DwaBaseAttributeFuncs
     uniform intptr_t mEvalAttrMetallicColor;
     uniform intptr_t mEvalAttrMetallicEdgeColor;
     uniform intptr_t mEvalAttrRoughness;
+    uniform intptr_t mEvalAttrSecondarySpecular;
+    uniform intptr_t mEvalAttrSecondaryRoughness;
     uniform intptr_t mEvalAttrAnisotropy;
     uniform intptr_t mEvalAttrShadingTangent;
     uniform intptr_t mEvalAttrIridescence;
@@ -568,6 +570,8 @@ DWABASE_initDwaBaseAttributeFuncs(uniform DwaBaseAttributeFuncs &fns)
     fns.mEvalAttrMetallicColor                  = 0;
     fns.mEvalAttrMetallicEdgeColor              = 0;
     fns.mEvalAttrRoughness                      = 0;
+    fns.mEvalAttrSecondarySpecular              = 0;
+    fns.mEvalAttrSecondaryRoughness             = 0;
     fns.mEvalAttrAnisotropy                     = 0;
     fns.mEvalAttrShadingTangent                 = 0;
 

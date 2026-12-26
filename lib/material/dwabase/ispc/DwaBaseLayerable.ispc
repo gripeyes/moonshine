@@ -91,6 +91,195 @@ computeAnisoRoughness(const varying float roughness,
     return result;
 }
 
+// Adds the metallic reflection for one roughness
+inline void
+addConductorLobe(varying BsdfBuilder& bsdfBuilder,
+                 const varying Vec3f& N,
+                 const varying DwaBaseParameters* uniform params,
+                 const uniform DwaBaseUniformParameters* uniform uParams,
+                 const uniform DwaBaseLabels* uniform labels,
+                 const varying Vec3f& shadingTangent,
+                 const varying float roughness,
+                 const varying float minRoughness,
+                 const varying float weight,
+                 const varying Iridescence* uniform primaryIridescence)
+{
+    const varying float roughnessClamped = max(roughness, minRoughness);
+
+    if (roughnessClamped < sEpsilon) {
+        MirrorBRDF conductorBRDF;
+        MirrorBRDF_init(conductorBRDF,
+                        N,
+                        params->mMetallicColor,
+                        params->mMetallicEdgeColor,
+                        primaryIridescence);
+
+        BsdfBuilder_addMirrorBRDF(bsdfBuilder, conductorBRDF,
+                weight,
+                BSDFBUILDER_PHYSICAL,
+                labels->mSpecular,
+                params->mSpecularLightSet);
+
+    } else {
+        if (isZero(params->mAnisotropy)) {
+            MicrofacetIsotropicBRDF conductorBRDF;
+            MicrofacetIsotropicBRDF_init(conductorBRDF,
+                    N,
+                    params->mMetallicColor,
+                    params->mMetallicEdgeColor,
+                    roughnessClamped,
+                    (uniform MicrofacetDistribution) uParams->mSpecularModel,
+                    MICROFACET_GEOMETRIC_SMITH,
+                    primaryIridescence);
+
+            BsdfBuilder_addMicrofacetIsotropicBRDF(
+                    bsdfBuilder,
+                    conductorBRDF,
+                    weight,
+                    BSDFBUILDER_PHYSICAL,
+                    labels->mSpecular,
+                    params->mSpecularLightSet);
+        } else {
+            const varying Vec2f rgh = computeAnisoRoughness(roughness,
+                                                            minRoughness,
+                                                            params->mAnisotropy);
+
+            MicrofacetAnisotropicBRDF conductorBRDF;
+            MicrofacetAnisotropicBRDF_init(conductorBRDF,
+                    N,
+                    params->mMetallicColor,
+                    params->mMetallicEdgeColor,
+                    rgh.x, rgh.y,
+                    shadingTangent,
+                    (uniform MicrofacetDistribution) uParams->mSpecularModel,
+                    MICROFACET_GEOMETRIC_SMITH,
+                    primaryIridescence);
+
+            BsdfBuilder_addMicrofacetAnisotropicBRDF(
+                    bsdfBuilder,
+                    conductorBRDF,
+                    weight,
+                    BSDFBUILDER_PHYSICAL,
+                    labels->mSpecular,
+                    params->mSpecularLightSet);
+        }
+    }
+}
+
+// Adds the coupled dielectric reflection and transmission for one roughness
+inline void
+addDielectricLobe(varying BsdfBuilder& bsdfBuilder,
+                  const varying Vec3f& N,
+                  const varying DwaBaseParameters* uniform params,
+                  const uniform DwaBaseUniformParameters* uniform uParams,
+                  const uniform DwaBaseLabels* uniform labels,
+                  const varying Vec3f& shadingTangent,
+                  const varying float roughness,
+                  const varying float minRoughness,
+                  const varying float reflIor,
+                  const varying float refrIor,
+                  const varying float abbeNumber,
+                  const varying float dielectricWeight,
+                  const varying float transmissionWeight,
+                  const varying float weight,
+                  const varying Iridescence* uniform primaryIridescence)
+{
+    const varying float roughnessClamped = max(roughness, minRoughness);
+    varying float transmissionRoughness = roughness;
+    varying float transmissionRoughnessClamped = roughnessClamped;
+    if (params->mUseIndependentTransmissionRoughness) {
+        transmissionRoughness = computeMicrofacetRoughness(
+                        params->mIndependentTransmissionRoughness,
+                        params->mNormalAAStrategy,
+                        params->mNormalLength,
+                        params->mNormalAADial,
+                        params->mNormalDial);
+        transmissionRoughnessClamped = max(transmissionRoughness, minRoughness);
+    }
+
+    if (roughnessClamped < sEpsilon) {
+        MirrorBSDF dielectricBSDF;
+        MirrorBSDF_init(dielectricBSDF,
+                        N,
+                        reflIor,
+                        params->mTransmissionColor,
+                        abbeNumber,
+                        refrIor,
+                        dielectricWeight,
+                        transmissionWeight,
+                        primaryIridescence);
+
+        BsdfBuilder_addMirrorBSDF(bsdfBuilder,
+                                  dielectricBSDF,
+                                  weight,
+                                  BSDFBUILDER_PHYSICAL,
+                                  labels->mSpecular,
+                                  labels->mSpecularTransmission,
+                                  params->mSpecularLightSet);
+    } else {
+        if (isZero(params->mAnisotropy)) {
+            MicrofacetIsotropicBSDF dielectricBSDF;
+            MicrofacetIsotropicBSDF_init(dielectricBSDF,
+                    N,
+                    reflIor,
+                    roughnessClamped,
+                    transmissionRoughnessClamped,
+                    params->mUseIndependentTransmissionRoughness,
+                    (uniform MicrofacetDistribution) uParams->mSpecularModel,
+                    MICROFACET_GEOMETRIC_SMITH,
+                    params->mTransmissionColor,
+                    abbeNumber,
+                    refrIor,
+                    dielectricWeight,
+                    transmissionWeight,
+                    primaryIridescence);
+
+            BsdfBuilder_addMicrofacetIsotropicBSDF(
+                    bsdfBuilder,
+                    dielectricBSDF,
+                    weight,
+                    BSDFBUILDER_PHYSICAL,
+                    labels->mSpecular,
+                    labels->mSpecularTransmission,
+                    params->mSpecularLightSet);
+        } else {
+            const Vec2f rgh =
+                computeAnisoRoughness(roughness, minRoughness, params->mAnisotropy);
+
+            Vec2f transRgh = rgh;
+            if (params->mUseIndependentTransmissionRoughness) {
+                transRgh = computeAnisoRoughness(transmissionRoughness, minRoughness, params->mAnisotropy);
+            }
+
+            MicrofacetAnisotropicBSDF dielectricBSDF;
+            MicrofacetAnisotropicBSDF_init(dielectricBSDF,
+                    N,
+                    reflIor,
+                    rgh.x, rgh.y,
+                    transRgh.x, transRgh.y,
+                    params->mUseIndependentTransmissionRoughness,
+                    shadingTangent,
+                    (uniform MicrofacetDistribution) uParams->mSpecularModel,
+                    MICROFACET_GEOMETRIC_SMITH,
+                    params->mTransmissionColor,
+                    abbeNumber,
+                    refrIor,
+                    dielectricWeight,
+                    transmissionWeight,
+                    primaryIridescence);
+
+            BsdfBuilder_addMicrofacetAnisotropicBSDF(
+                    bsdfBuilder,
+                    dielectricBSDF,
+                    weight,
+                    BSDFBUILDER_PHYSICAL,
+                    labels->mSpecular,
+                    labels->mSpecularTransmission,
+                    params->mSpecularLightSet);
+        }
+    }
+}
+
 inline varying bool
 isWhite(const varying Color& c)
 {
@@ -858,6 +1047,15 @@ DWABASE_createLobes(const uniform Material * uniform me,
                                             params->mNormalDial);
         const varying float roughnessClamped = max(roughness, minRoughness);
 
+        // The secondary lobe shares the energy of the primary one
+        const varying float secondaryWeight = params->mSecondarySpecular;
+        const varying float secondaryRoughness = computeMicrofacetRoughness(
+                                    params->mSecondaryRoughness,
+                                    params->mNormalAAStrategy,
+                                    params->mNormalLength,
+                                    params->mNormalAADial,
+                                    params->mNormalDial);
+
         // setup shading tangent if needed
         varying Vec3f shadingTangent = Vec3f_ctor(0.f);
         if (!isZero(params->mAnisotropy)) {
@@ -877,64 +1075,16 @@ DWABASE_createLobes(const uniform Material * uniform me,
         const varying float metallicWeight = params->mSpecular * params->mMetallic;
 
         if (!isZero(metallicWeight)) {
-            if (roughnessClamped < sEpsilon) {
-                MirrorBRDF conductorBRDF;
-                MirrorBRDF_init(conductorBRDF,
-                                N,
-                                params->mMetallicColor,
-                                params->mMetallicEdgeColor,
-                                primaryIridescence);
-
-                BsdfBuilder_addMirrorBRDF(bsdfBuilder, conductorBRDF,
-                        metallicWeight,
-                        BSDFBUILDER_PHYSICAL,
-                        labels->mSpecular,
-                        params->mSpecularLightSet);
-
-            } else {
-                if (isZero(params->mAnisotropy)) {
-                    MicrofacetIsotropicBRDF conductorBRDF;
-                    MicrofacetIsotropicBRDF_init(conductorBRDF,
-                            N,
-                            params->mMetallicColor,
-                            params->mMetallicEdgeColor,
-                            roughnessClamped,
-                            (uniform MicrofacetDistribution) uParams->mSpecularModel,
-                            MICROFACET_GEOMETRIC_SMITH,
-                            primaryIridescence);
-
-                    BsdfBuilder_addMicrofacetIsotropicBRDF(
-                            bsdfBuilder,
-                            conductorBRDF,
-                            metallicWeight,
-                            BSDFBUILDER_PHYSICAL,
-                            labels->mSpecular,
-                            params->mSpecularLightSet);
-                } else {
-                    const varying Vec2f rgh = computeAnisoRoughness(roughness,
-                                                                    minRoughness,
-                                                                    params->mAnisotropy);
-
-                    MicrofacetAnisotropicBRDF conductorBRDF;
-                    MicrofacetAnisotropicBRDF_init(conductorBRDF,
-                            N,
-                            params->mMetallicColor,
-                            params->mMetallicEdgeColor,
-                            rgh.x, rgh.y,
-                            shadingTangent,
-                            (uniform MicrofacetDistribution) uParams->mSpecularModel,
-                            MICROFACET_GEOMETRIC_SMITH,
-                            primaryIridescence);
-
-                    BsdfBuilder_addMicrofacetAnisotropicBRDF(
-                            bsdfBuilder,
-                            conductorBRDF,
-                            metallicWeight,
-                            BSDFBUILDER_PHYSICAL,
-                            labels->mSpecular,
-                            params->mSpecularLightSet);
-                }
+            BsdfBuilder_startAdjacentComponents(bsdfBuilder);
+            addConductorLobe(bsdfBuilder, N, params, uParams, labels, shadingTangent,
+                             roughness, minRoughness,
+                             metallicWeight * (1.0f - secondaryWeight), primaryIridescence);
+            if (!isZero(secondaryWeight)) {
+                addConductorLobe(bsdfBuilder, N, params, uParams, labels, shadingTangent,
+                                 secondaryRoughness, minRoughness,
+                                 metallicWeight * secondaryWeight, primaryIridescence);
             }
+            BsdfBuilder_endAdjacentComponents(bsdfBuilder);
         }
 
         // if this material is fully metallic we can exit early
@@ -1005,100 +1155,15 @@ DWABASE_createLobes(const uniform Material * uniform me,
 
         const varying float dielectricWeight = params->mSpecular * (1.0f - params->mToonSpecularParams.mToonSpecular);
         const varying float transmissionWeight = params->mTransmission * (1.0f - params->mToonSpecularParams.mToonSpecular);
-        varying float transmissionRoughness = roughness;
-        varying float transmissionRoughnessClamped = roughnessClamped;
-        if (params->mUseIndependentTransmissionRoughness) {
-            transmissionRoughness = computeMicrofacetRoughness(
-                            params->mIndependentTransmissionRoughness,
-                            params->mNormalAAStrategy,
-                            params->mNormalLength,
-                            params->mNormalAADial,
-                            params->mNormalDial);
-            transmissionRoughnessClamped = max(transmissionRoughness, minRoughness);
-        }
-
-        
-        if (roughnessClamped < sEpsilon) {
-            MirrorBSDF dielectricBSDF;
-            MirrorBSDF_init(dielectricBSDF,
-                            N,
-                            reflIor,
-                            params->mTransmissionColor,
-                            abbeNumber,
-                            refrIor,
-                            dielectricWeight,
-                            transmissionWeight,
-                            primaryIridescence);
-
-            BsdfBuilder_addMirrorBSDF(bsdfBuilder,
-                                      dielectricBSDF,
-                                      1.f, // weight
-                                      BSDFBUILDER_PHYSICAL,
-                                      labels->mSpecular,
-                                      labels->mSpecularTransmission,
-                                      params->mSpecularLightSet);
-        } else {
-            if (isZero(params->mAnisotropy)) {
-                MicrofacetIsotropicBSDF dielectricBSDF;
-                MicrofacetIsotropicBSDF_init(dielectricBSDF,
-                        N,
-                        reflIor,
-                        roughnessClamped,
-                        transmissionRoughnessClamped,
-                        params->mUseIndependentTransmissionRoughness,
-                        (uniform MicrofacetDistribution) uParams->mSpecularModel,
-                        MICROFACET_GEOMETRIC_SMITH,
-                        params->mTransmissionColor,
-                        abbeNumber,
-                        refrIor,
-                        dielectricWeight,
-                        transmissionWeight,
-                        primaryIridescence);
-
-
-                BsdfBuilder_addMicrofacetIsotropicBSDF(
-                        bsdfBuilder,
-                        dielectricBSDF,
-                        1.f, // weight
-                        BSDFBUILDER_PHYSICAL,
-                        labels->mSpecular,
-                        labels->mSpecularTransmission,
-                        params->mSpecularLightSet);
-            } else {
-                const Vec2f rgh =
-                    computeAnisoRoughness(roughness, minRoughness, params->mAnisotropy);
-
-                Vec2f transRgh = rgh;
-                if (params->mUseIndependentTransmissionRoughness) {
-                    transRgh = computeAnisoRoughness(transmissionRoughness, minRoughness, params->mAnisotropy);
-                }
-
-                MicrofacetAnisotropicBSDF dielectricBSDF;
-                MicrofacetAnisotropicBSDF_init(dielectricBSDF,
-                        N,
-                        reflIor,
-                        rgh.x, rgh.y,
-                        transRgh.x, transRgh.y,
-                        params->mUseIndependentTransmissionRoughness,
-                        shadingTangent,
-                        (uniform MicrofacetDistribution) uParams->mSpecularModel,
-                        MICROFACET_GEOMETRIC_SMITH,
-                        params->mTransmissionColor,
-                        abbeNumber,
-                        refrIor,
-                        dielectricWeight,
-                        transmissionWeight,
-                        primaryIridescence);
-
-                BsdfBuilder_addMicrofacetAnisotropicBSDF(
-                        bsdfBuilder,
-                        dielectricBSDF,
-                        1.f,
-                        BSDFBUILDER_PHYSICAL,
-                        labels->mSpecular,
-                        labels->mSpecularTransmission,
-                        params->mSpecularLightSet);
-            }
+        addDielectricLobe(bsdfBuilder, N, params, uParams, labels, shadingTangent,
+                          roughness, minRoughness, reflIor, refrIor, abbeNumber,
+                          dielectricWeight, transmissionWeight,
+                          1.0f - secondaryWeight, primaryIridescence);
+        if (!isZero(secondaryWeight)) {
+            addDielectricLobe(bsdfBuilder, N, params, uParams, labels, shadingTangent,
+                              secondaryRoughness, minRoughness, reflIor, refrIor, abbeNumber,
+                              dielectricWeight, transmissionWeight,
+                              secondaryWeight, primaryIridescence);
         }
 
         BsdfBuilder_endAdjacentComponents(bsdfBuilder);
@@ -1442,6 +1507,8 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     params->mSpecular = 0.0f;
     params->mRefractiveIndex = 1.5f;
     params->mRoughness = 0.0f;
+    params->mSecondarySpecular = 0.0f;
+    params->mSecondaryRoughness = 0.0f;
     params->mAnisotropy = 0.0f;
     params->mShadingTangent = Vec2f_ctor(0.0f, 0.0f);
 

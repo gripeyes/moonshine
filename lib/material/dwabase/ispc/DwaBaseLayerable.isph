@@ -263,6 +263,8 @@ struct DwaBaseParameters
     float mSpecular;
     float mRefractiveIndex;
     float mRoughness;
+    float mSecondarySpecular; // share of the specular energy
+    float mSecondaryRoughness;
     float mAnisotropy;
     Vec2f mShadingTangent;
 
@@ -624,6 +626,8 @@ DWABASELAYERABLE_printParameters(const varying DwaBaseParameters * uniform const
     print("mSpecularModel: %\n", DWABASE_EXTRACT(uParams->mSpecularModel));
     print("mRefractiveIndex: %\n", DWABASE_EXTRACT(params->mRefractiveIndex));
     print("mRoughness: %\n", DWABASE_EXTRACT(params->mRoughness));
+    print("mSecondarySpecular: %\n", DWABASE_EXTRACT(params->mSecondarySpecular));
+    print("mSecondaryRoughness: %\n", DWABASE_EXTRACT(params->mSecondaryRoughness));
     print("mAnisotropy: %\n", DWABASE_EXTRACT(params->mAnisotropy));
     print("mShadingTangent: % %\n",
         DWABASE_EXTRACT(params->mShadingTangent.x),

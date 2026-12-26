@@ -50,6 +50,8 @@ collectAttributeKeys()
     keys.mOuterSpecularNormal           = attrMoistureNormal;
     keys.mOuterSpecularNormalDial       = attrMoistureNormalDial;
     keys.mRoughness                     = attrRoughness;
+    keys.mSecondarySpecular             = attrSecondarySpecular;
+    keys.mSecondaryRoughness            = attrSecondaryRoughness;
     keys.mAnisotropy                    = attrAnisotropy;
     keys.mShadingTangent                = attrShadingTangent;
     keys.mShowDiffuse                   = attrShowDiffuse;

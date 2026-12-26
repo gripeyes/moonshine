@@ -33,6 +33,8 @@ export uniform DwaBaseAttributeFuncs DwaSolidDielectricMaterial_collectAttribute
     /* fns.mEvalAttrMetallicColor              = (uniform intptr_t) (void*) evalAttrMetallicColor; */
     /* fns.mEvalAttrMetallicEdgeColor          = (uniform intptr_t) (void*) evalAttrMetallicEdgeColor; */
     fns.mEvalAttrRoughness                  = (uniform intptr_t) (void*) evalAttrRoughness;
+    fns.mEvalAttrSecondarySpecular          = (uniform intptr_t) (void*) evalAttrSecondarySpecular;
+    fns.mEvalAttrSecondaryRoughness         = (uniform intptr_t) (void*) evalAttrSecondaryRoughness;
     fns.mEvalAttrAnisotropy                 = (uniform intptr_t) (void*) evalAttrAnisotropy;
     fns.mEvalAttrShadingTangent             = (uniform intptr_t) (void*) evalAttrShadingTangent;
     /* fns.mGetAttrShowTransmission            = (uniform intptr_t) (void*) getAttrShowTransmission; */

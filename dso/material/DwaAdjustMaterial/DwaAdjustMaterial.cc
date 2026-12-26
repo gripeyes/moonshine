@@ -435,9 +435,10 @@ DwaAdjustMaterial::modifyParameters(TLState *tls,
     };
     ADJUST_BASE(float, Specular, SPECULAR_ELEMS, true)
 
-    #define ROUGHNESS_ELEMS 3
+    #define ROUGHNESS_ELEMS 4
     float * aRoughness[ROUGHNESS_ELEMS] = {
         &params.mRoughness,
+        &params.mSecondaryRoughness,
         &params.mOuterSpecularRoughness,
         &params.mFuzzRoughness
     };

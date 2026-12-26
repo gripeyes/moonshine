@@ -1451,6 +1451,12 @@ resolveSpecularParams(const DwaBase* me,
         (castsCaustics || !state.isCausticPath())) {
         params.mSpecular = saturate(evalFloat(me, keys.mSpecular, tls, state));
         params.mRoughness = saturate(evalFloat(me, keys.mRoughness, tls, state));
+        if (keys.mSecondarySpecular.isValid()) {
+            params.mSecondarySpecular = saturate(evalFloat(me, keys.mSecondarySpecular, tls, state));
+            if (!isZero(params.mSecondarySpecular)) {
+                params.mSecondaryRoughness = saturate(evalFloat(me, keys.mSecondaryRoughness, tls, state));
+            }
+        }
 
         if (hints.mRequiresAnisotropyParams) {
             params.mAnisotropy = evalFloat(me, keys.mAnisotropy, tls, state);
