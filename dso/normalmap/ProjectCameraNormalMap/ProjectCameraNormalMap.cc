@@ -74,6 +74,7 @@ ProjectCameraNormalMap::update()
         std::string errorStr;
         if (!mTexture->update(get(attrTexture),
                               ispc::TEXTURE_GAMMA_OFF,
+                              "raw",
                               moonray::shading::WrapType::Clamp, // wrapS
                               moonray::shading::WrapType::Clamp, // wrapT
                               true,                              // use default color
@@ -270,4 +271,3 @@ ProjectCameraNormalMap::sampleNormal(const NormalMap *self,
     // Toksvig normal anti-aliasing technique in Dwa materials.
     *sample = renderN;
 }
-

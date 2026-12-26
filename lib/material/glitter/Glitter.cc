@@ -179,6 +179,7 @@ Glitter::Glitter(scene_rdl2::rdl2::Material* shader,
             std::string errorMsg;
             bool success = mFlakePatterns[count]->update(t.first,       // filename
                                                          ispc::TEXTURE_GAMMA_OFF,
+                                                         "raw",
                                                          moonray::shading::WrapType::Periodic, // wrapS
                                                          moonray::shading::WrapType::Periodic, // wrapT
                                                          false,         // use default color
@@ -1336,4 +1337,3 @@ Glitter::getIspcUniformParameters()
 
 }
 }
-
