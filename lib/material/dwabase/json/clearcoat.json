@@ -75,6 +75,17 @@
                 "show_clearcoat": "true"
             }
         },
+        "attrClearcoatDarkening" : {
+            "name": "clearcoat_darkening",
+            "label": "clearcoat darkening",
+            "comment": "light that is reflected between the clearcoat and the diffuse or metallic surface below makes the color of that surface darker and more saturated",
+            "type": "Bool",
+            "default": "false",
+            "group": "Clearcoat",
+            "enable if": {
+                "show_clearcoat": "true"
+            }
+        },
         "attrClearcoatThickness" : {
             "name": "clearcoat_thickness",
             "label": "clearcoat thickness",
