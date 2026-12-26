@@ -1,0 +1,32 @@
+{
+    "attributes": {
+        "attrSecondarySpecular" : {
+            "name": "secondary_specular",
+            "label": "secondary specular",
+            "comment": "the share of the specular reflection that uses the secondary roughness, for skin and other surfaces with a sharp and a broad highlight. 0 is off",
+            "type": "Float",
+            "default": "0.0f",
+            "flags": "FLAGS_BINDABLE",
+            "group": "Specular",
+            "enable if": {
+                "show_specular": "true"
+            },
+            "min" : "0.0f",
+            "max" : "1.0f"
+        },
+        "attrSecondaryRoughness" : {
+            "name": "secondary_roughness",
+            "label": "secondary roughness",
+            "comment": "the roughness of the secondary specular reflection",
+            "type": "Float",
+            "default": "0.5f",
+            "flags": "FLAGS_BINDABLE",
+            "group": "Specular",
+            "enable if": {
+                "show_specular": "true"
+            },
+            "min" : "0.0f",
+            "max" : "1.0f"
+        }
+    }
+}

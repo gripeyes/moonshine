@@ -76,6 +76,186 @@ DwaBaseLayerable::registerShadeTimeEventMessages()
    MOONRAY_FINISH_THREADSAFE_STATIC_WRITE
 }
 
+namespace {
+
+// Adds the metallic reflection for one roughness
+void
+addConductorLobe(moonray::shading::BsdfBuilder &builder,
+                 const scene_rdl2::math::Vec3f& N,
+                 const ispc::DwaBaseParameters &params,
+                 const ispc::DwaBaseUniformParameters &uParams,
+                 const ispc::DwaBaseLabels &labels,
+                 const scene_rdl2::math::Vec3f& shadingTangent,
+                 const float roughness,
+                 const float minRoughness,
+                 const float weight,
+                 const moonray::shading::Iridescence* primaryIridescence,
+                 const scene_rdl2::rdl2::LightSet* specularLightSet)
+{
+    const float roughnessClamped = scene_rdl2::math::max(roughness, minRoughness);
+
+    if (roughnessClamped < scene_rdl2::math::sEpsilon) {
+        const moonray::shading::MirrorBRDF conductorBRDF(
+                N,
+                scene_rdl2::math::asCpp(params.mMetallicColor),
+                scene_rdl2::math::asCpp(params.mMetallicEdgeColor),
+                primaryIridescence);
+
+        builder.addMirrorBRDF(conductorBRDF,
+                              weight,
+                              ispc::BSDFBUILDER_PHYSICAL,
+                              labels.mSpecular,
+                              specularLightSet);
+
+    } else {
+        if (scene_rdl2::math::isZero(params.mAnisotropy)) {
+            const moonray::shading::MicrofacetIsotropicBRDF conductorBRDF(
+                    N,
+                    scene_rdl2::math::asCpp(params.mMetallicColor),
+                    scene_rdl2::math::asCpp(params.mMetallicEdgeColor),
+                    roughnessClamped,
+                    static_cast<ispc::MicrofacetDistribution>(uParams.mSpecularModel),
+                    ispc::MICROFACET_GEOMETRIC_SMITH,
+                    primaryIridescence);
+
+            builder.addMicrofacetIsotropicBRDF(conductorBRDF,
+                                               weight,
+                                               ispc::BSDFBUILDER_PHYSICAL,
+                                               labels.mSpecular,
+                                               specularLightSet);
+        } else {
+            const scene_rdl2::math::Vec2f rgh = computeAnisoRoughness(roughness,
+                                                                 minRoughness,
+                                                                 params.mAnisotropy);
+
+            const moonray::shading::MicrofacetAnisotropicBRDF conductorBRDF(
+                    N,
+                    scene_rdl2::math::asCpp(params.mMetallicColor),
+                    scene_rdl2::math::asCpp(params.mMetallicEdgeColor),
+                    rgh.x, rgh.y,
+                    shadingTangent,
+                    static_cast<ispc::MicrofacetDistribution>(uParams.mSpecularModel),
+                    ispc::MICROFACET_GEOMETRIC_SMITH,
+                    primaryIridescence);
+
+            builder.addMicrofacetAnisotropicBRDF(conductorBRDF,
+                                                 weight,
+                                                 ispc::BSDFBUILDER_PHYSICAL,
+                                                 labels.mSpecular,
+                                                 specularLightSet);
+        }
+    }
+}
+
+// Adds the coupled dielectric reflection and transmission for one roughness
+void
+addDielectricLobe(moonray::shading::BsdfBuilder &builder,
+                  const scene_rdl2::math::Vec3f& N,
+                  const ispc::DwaBaseParameters &params,
+                  const ispc::DwaBaseUniformParameters &uParams,
+                  const ispc::DwaBaseLabels &labels,
+                  const scene_rdl2::math::Vec3f& shadingTangent,
+                  const float roughness,
+                  const float minRoughness,
+                  const float reflIor,
+                  const float refrIor,
+                  const float abbeNumber,
+                  const float dielectricWeight,
+                  const float transmissionWeight,
+                  const float weight,
+                  const moonray::shading::Iridescence* primaryIridescence,
+                  const scene_rdl2::rdl2::LightSet* specularLightSet)
+{
+    const float roughnessClamped = scene_rdl2::math::max(roughness, minRoughness);
+    float transmissionRoughness = roughness;
+    float transmissionRoughnessClamped = roughnessClamped;
+    if (params.mUseIndependentTransmissionRoughness) {
+        transmissionRoughness = computeMicrofacetRoughness(
+                        params.mIndependentTransmissionRoughness,
+                        static_cast<ispc::NormalAAStrategyType>(params.mNormalAAStrategy),
+                        params.mNormalLength,
+                        params.mNormalAADial,
+                        params.mNormalDial);
+        transmissionRoughnessClamped = scene_rdl2::math::max(transmissionRoughness, minRoughness);
+    }
+
+    if (roughnessClamped < scene_rdl2::math::sEpsilon) {
+        const moonray::shading::MirrorBSDF dielectricBSDF(
+                N,
+                reflIor,
+                scene_rdl2::math::asCpp(params.mTransmissionColor),
+                abbeNumber,
+                refrIor,
+                dielectricWeight,
+                transmissionWeight,
+                primaryIridescence);
+
+        builder.addMirrorBSDF(dielectricBSDF,
+                              weight,
+                              ispc::BSDFBUILDER_PHYSICAL,
+                              labels.mSpecular,
+                              labels.mSpecularTransmission,
+                              specularLightSet);
+    } else {
+        if (scene_rdl2::math::isZero(params.mAnisotropy)) {
+            const moonray::shading::MicrofacetIsotropicBSDF dielectricBSDF(
+                    N,
+                    reflIor,
+                    roughnessClamped,
+                    transmissionRoughnessClamped,
+                    params.mUseIndependentTransmissionRoughness,
+                    static_cast<ispc::MicrofacetDistribution>(uParams.mSpecularModel),
+                    ispc::MICROFACET_GEOMETRIC_SMITH,
+                    scene_rdl2::math::asCpp(params.mTransmissionColor),
+                    abbeNumber,
+                    refrIor,
+                    dielectricWeight,
+                    transmissionWeight,
+                    primaryIridescence);
+
+            builder.addMicrofacetIsotropicBSDF(dielectricBSDF,
+                                               weight,
+                                               ispc::BSDFBUILDER_PHYSICAL,
+                                               labels.mSpecular,
+                                               labels.mSpecularTransmission,
+                                               specularLightSet);
+        } else {
+            const scene_rdl2::math::Vec2f rgh =
+                computeAnisoRoughness(roughness, minRoughness, params.mAnisotropy);
+
+            scene_rdl2::math::Vec2f transRgh = rgh;
+            if (params.mUseIndependentTransmissionRoughness) {
+                transRgh = computeAnisoRoughness(transmissionRoughness, minRoughness, params.mAnisotropy);
+            }
+
+            const moonray::shading::MicrofacetAnisotropicBSDF dielectricBSDF(
+                    N,
+                    reflIor,
+                    rgh.x, rgh.y,
+                    transRgh.x, transRgh.y,
+                    params.mUseIndependentTransmissionRoughness,
+                    shadingTangent,
+                    static_cast<ispc::MicrofacetDistribution>(uParams.mSpecularModel),
+                    ispc::MICROFACET_GEOMETRIC_SMITH,
+                    scene_rdl2::math::asCpp(params.mTransmissionColor),
+                    abbeNumber,
+                    refrIor,
+                    dielectricWeight,
+                    transmissionWeight,
+                    primaryIridescence);
+
+            builder.addMicrofacetAnisotropicBSDF(dielectricBSDF,
+                                                 weight,
+                                                 ispc::BSDFBUILDER_PHYSICAL,
+                                                 labels.mSpecular,
+                                                 labels.mSpecularTransmission,
+                                                 specularLightSet);
+        }
+    }
+}
+
+} // anonymous namespace
+
 // Called from Leaf-level materials.
 // material must derive from DwaBaseLayerable
 void
@@ -311,6 +491,15 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                                     params.mNormalDial);
         const float roughnessClamped = scene_rdl2::math::max(roughness, minRoughness);
 
+        // The secondary lobe shares the energy of the primary one
+        const float secondaryWeight = params.mSecondarySpecular;
+        const float secondaryRoughness = computeMicrofacetRoughness(
+                                    params.mSecondaryRoughness,
+                                    static_cast<ispc::NormalAAStrategyType>(params.mNormalAAStrategy),
+                                    params.mNormalLength,
+                                    params.mNormalAADial,
+                                    params.mNormalDial);
+
         // setup shading tangent if needed
         scene_rdl2::math::Vec3f shadingTangent(0.f);
         if (!scene_rdl2::math::isZero(params.mAnisotropy)) {
@@ -329,57 +518,16 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
         const float metallicWeight = params.mSpecular * params.mMetallic;
 
         if (!scene_rdl2::math::isZero(metallicWeight)) {
-            if (roughnessClamped < scene_rdl2::math::sEpsilon) {
-                const moonray::shading::MirrorBRDF conductorBRDF(
-                        N,
-                        scene_rdl2::math::asCpp(params.mMetallicColor),
-                        scene_rdl2::math::asCpp(params.mMetallicEdgeColor),
-                        primaryIridescence);
-
-                builder.addMirrorBRDF(conductorBRDF,
-                                      metallicWeight,
-                                      ispc::BSDFBUILDER_PHYSICAL,
-                                      labels.mSpecular,
-                                      specularLightSet);
-
-            } else {
-                if (scene_rdl2::math::isZero(params.mAnisotropy)) {
-                    const moonray::shading::MicrofacetIsotropicBRDF conductorBRDF(
-                            N,
-                            scene_rdl2::math::asCpp(params.mMetallicColor),
-                            scene_rdl2::math::asCpp(params.mMetallicEdgeColor),
-                            roughnessClamped,
-                            static_cast<ispc::MicrofacetDistribution>(uParams.mSpecularModel),
-                            ispc::MICROFACET_GEOMETRIC_SMITH,
-                            primaryIridescence);
-
-                    builder.addMicrofacetIsotropicBRDF(conductorBRDF,
-                                                       metallicWeight,
-                                                       ispc::BSDFBUILDER_PHYSICAL,
-                                                       labels.mSpecular,
-                                                       specularLightSet);
-                } else {
-                    const scene_rdl2::math::Vec2f rgh = computeAnisoRoughness(roughness,
-                                                                         minRoughness,
-                                                                         params.mAnisotropy);
-
-                    const moonray::shading::MicrofacetAnisotropicBRDF conductorBRDF(
-                            N,
-                            scene_rdl2::math::asCpp(params.mMetallicColor),
-                            scene_rdl2::math::asCpp(params.mMetallicEdgeColor),
-                            rgh.x, rgh.y,
-                            shadingTangent,
-                            static_cast<ispc::MicrofacetDistribution>(uParams.mSpecularModel),
-                            ispc::MICROFACET_GEOMETRIC_SMITH,
-                            primaryIridescence);
-
-                    builder.addMicrofacetAnisotropicBRDF(conductorBRDF,
-                                                         metallicWeight,
-                                                         ispc::BSDFBUILDER_PHYSICAL,
-                                                         labels.mSpecular,
-                                                         specularLightSet);
-                }
+            builder.startAdjacentComponents();
+            addConductorLobe(builder, N, params, uParams, labels, shadingTangent,
+                             roughness, minRoughness,
+                             metallicWeight * (1.0f - secondaryWeight), primaryIridescence, specularLightSet);
+            if (!scene_rdl2::math::isZero(secondaryWeight)) {
+                addConductorLobe(builder, N, params, uParams, labels, shadingTangent,
+                                 secondaryRoughness, minRoughness,
+                                 metallicWeight * secondaryWeight, primaryIridescence, specularLightSet);
             }
+            builder.endAdjacentComponents();
         }
 
         // if this material is fully metallic we can exit early
@@ -444,90 +592,15 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
 
         const float dielectricWeight = params.mSpecular * (1.0f - params.mToonSpecularParams.mToonSpecular);
         const float transmissionWeight = params.mTransmission * (1.0f - params.mToonSpecularParams.mToonSpecular);
-        float transmissionRoughness = roughness;
-        float transmissionRoughnessClamped = roughnessClamped;
-        if (params.mUseIndependentTransmissionRoughness) {
-            transmissionRoughness = computeMicrofacetRoughness(
-                            params.mIndependentTransmissionRoughness,
-                            static_cast<ispc::NormalAAStrategyType>(params.mNormalAAStrategy),
-                            params.mNormalLength,
-                            params.mNormalAADial,
-                            params.mNormalDial);
-            transmissionRoughnessClamped = scene_rdl2::math::max(transmissionRoughness, minRoughness);
-        }
-
-        if (roughnessClamped < scene_rdl2::math::sEpsilon) {
-            const moonray::shading::MirrorBSDF dielectricBSDF(
-                    N,
-                    reflIor,
-                    scene_rdl2::math::asCpp(params.mTransmissionColor),
-                    abbeNumber,
-                    refrIor,
-                    dielectricWeight,
-                    transmissionWeight,
-                    primaryIridescence);
-
-            builder.addMirrorBSDF(dielectricBSDF,
-                                  1.f,
-                                  ispc::BSDFBUILDER_PHYSICAL,
-                                  labels.mSpecular,
-                                  labels.mSpecularTransmission,
-                                  specularLightSet);
-        } else {
-            if (scene_rdl2::math::isZero(params.mAnisotropy)) {
-                const moonray::shading::MicrofacetIsotropicBSDF dielectricBSDF(
-                        N,
-                        reflIor,
-                        roughnessClamped,
-                        transmissionRoughnessClamped,
-                        params.mUseIndependentTransmissionRoughness,
-                        static_cast<ispc::MicrofacetDistribution>(uParams.mSpecularModel),
-                        ispc::MICROFACET_GEOMETRIC_SMITH,
-                        scene_rdl2::math::asCpp(params.mTransmissionColor),
-                        abbeNumber,
-                        refrIor,
-                        dielectricWeight,
-                        transmissionWeight,
-                        primaryIridescence);
-
-                builder.addMicrofacetIsotropicBSDF(dielectricBSDF,
-                                                   1.f,
-                                                   ispc::BSDFBUILDER_PHYSICAL,
-                                                   labels.mSpecular,
-                                                   labels.mSpecularTransmission,
-                                                   specularLightSet);
-            } else {
-                const scene_rdl2::math::Vec2f rgh =
-                    computeAnisoRoughness(roughness, minRoughness, params.mAnisotropy);
-
-                scene_rdl2::math::Vec2f transRgh = rgh;
-                if (params.mUseIndependentTransmissionRoughness) {
-                    transRgh = computeAnisoRoughness(transmissionRoughness, minRoughness, params.mAnisotropy);
-                }
-
-                const moonray::shading::MicrofacetAnisotropicBSDF dielectricBSDF(
-                        N,
-                        reflIor,
-                        rgh.x, rgh.y,
-                        transRgh.x, transRgh.y,
-                        params.mUseIndependentTransmissionRoughness,
-                        shadingTangent,
-                        static_cast<ispc::MicrofacetDistribution>(uParams.mSpecularModel),
-                        ispc::MICROFACET_GEOMETRIC_SMITH,
-                        scene_rdl2::math::asCpp(params.mTransmissionColor),
-                        abbeNumber,
-                        refrIor,
-                        dielectricWeight,
-                        transmissionWeight,
-                        primaryIridescence);
-
-                builder.addMicrofacetAnisotropicBSDF(dielectricBSDF,
-                                                     1.f,
-                                                     ispc::BSDFBUILDER_PHYSICAL,
-                                                     labels.mSpecular,
-                                                     labels.mSpecularTransmission,
-                                                     specularLightSet);
-            }
+        addDielectricLobe(builder, N, params, uParams, labels, shadingTangent,
+                          roughness, minRoughness, reflIor, refrIor, abbeNumber,
+                          dielectricWeight, transmissionWeight,
+                          1.0f - secondaryWeight, primaryIridescence, specularLightSet);
+        if (!scene_rdl2::math::isZero(secondaryWeight)) {
+            addDielectricLobe(builder, N, params, uParams, labels, shadingTangent,
+                              secondaryRoughness, minRoughness, reflIor, refrIor, abbeNumber,
+                              dielectricWeight, transmissionWeight,
+                              secondaryWeight, primaryIridescence, specularLightSet);
         }
 
         builder.endAdjacentComponents();

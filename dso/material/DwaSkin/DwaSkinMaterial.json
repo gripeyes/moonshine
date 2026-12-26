@@ -7,6 +7,7 @@
             "lib/material/dwabase/json/fuzz.json",
             "lib/material/dwabase/json/glitter.json",
             "lib/material/dwabase/json/specular.json",
+            "lib/material/dwabase/json/secondary_specular.json",
             "lib/material/dwabase/json/refractive_index.json",
             "lib/material/dwabase/json/roughness.json",
             "lib/material/dwabase/json/anistropy.json",

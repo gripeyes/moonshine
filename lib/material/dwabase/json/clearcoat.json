@@ -64,6 +64,17 @@
             "min": "0.0f",
             "max": "1.0f"            
         },
+        "attrClearcoatRoughening" : {
+            "name": "clearcoat_roughening",
+            "label": "clearcoat roughening",
+            "comment": "a rough clearcoat also blurs the specular reflections below it",
+            "type": "Bool",
+            "default": "false",
+            "group": "Clearcoat",
+            "enable if": {
+                "show_clearcoat": "true"
+            }
+        },
         "attrClearcoatThickness" : {
             "name": "clearcoat_thickness",
             "label": "clearcoat thickness",

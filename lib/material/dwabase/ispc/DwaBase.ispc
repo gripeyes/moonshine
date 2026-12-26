@@ -678,6 +678,15 @@ resolveFuzzParams(const uniform DwaBase * uniform dwaBase,
     }
 }
 
+// The rough coat widens the lobes below it, as in the OpenPBR Surface specification
+inline varying float
+coatedRoughness(const varying float roughness, const varying float coat, const varying float coatRoughness)
+{
+    const varying float r4 = roughness * roughness * roughness * roughness;
+    const varying float c4 = coatRoughness * coatRoughness * coatRoughness * coatRoughness;
+    return lerp(roughness, pow(min(1.0f, r4 + 2.0f * c4), 0.25f), coat);
+}
+
 inline void
 resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
                            const uniform Material *uniform me,
@@ -692,6 +701,12 @@ resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
         params->mOuterSpecular = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrOuterSpecular, me, tls, state, 0.0));
         params->mOuterSpecularRefractiveIndex = max(sEpsilon, GETFLOATATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRefractiveIndex, me, tls, state, 1.5));
         params->mOuterSpecularRoughness = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrOuterSpecularRoughness, me, tls, state, 0.0));
+        if (GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRoughening, me, false) && isEntering(state)) {
+            params->mRoughness = coatedRoughness(params->mRoughness, params->mOuterSpecular,
+                                                 params->mOuterSpecularRoughness);
+            params->mSecondaryRoughness = coatedRoughness(params->mSecondaryRoughness, params->mOuterSpecular,
+                                                          params->mOuterSpecularRoughness);
+        }
 
         if (GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrUseOuterSpecularNormal, me, false)) {
             if (dwaBase->mOuterSpecularNormalMap) {
@@ -765,6 +780,10 @@ resolveSpecularParams(const uniform DwaBase * uniform dwaBase,
         (castsCaustics || !isCausticPath(state))) {
         params->mSpecular = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrSpecular, me, tls, state, 0.0));
         params->mRoughness = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrRoughness, me, tls, state, 0.0));
+        params->mSecondarySpecular = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrSecondarySpecular, me, tls, state, 0.0));
+        if (!isZero(params->mSecondarySpecular)) {
+            params->mSecondaryRoughness = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrSecondaryRoughness, me, tls, state, 0.0));
+        }
 
         if (dwaBase->mHints.mRequiresAnisotropyParams) {
             params->mAnisotropy = EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrAnisotropy, me, tls, state, 0.0);

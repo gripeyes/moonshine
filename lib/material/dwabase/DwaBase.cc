@@ -1361,6 +1361,15 @@ resolveFuzzParams(const DwaBase* me,
     }
 }
 
+// The rough coat widens the lobes below it, as in the OpenPBR Surface specification
+finline float
+coatedRoughness(const float roughness, const float coat, const float coatRoughness)
+{
+    const float r4 = roughness * roughness * roughness * roughness;
+    const float c4 = coatRoughness * coatRoughness * coatRoughness * coatRoughness;
+    return lerp(roughness, scene_rdl2::math::pow(min(1.0f, r4 + 2.0f * c4), 0.25f), coat);
+}
+
 finline void
 resolveOuterSpecularParams(const DwaBase* me,
                            moonray::shading::TLState *tls,
@@ -1377,6 +1386,13 @@ resolveOuterSpecularParams(const DwaBase* me,
         params.mOuterSpecular = saturate(evalFloat(me, keys.mOuterSpecular, tls, state));
         params.mOuterSpecularRefractiveIndex = max(sEpsilon, me->get(keys.mOuterSpecularRefractiveIndex));
         params.mOuterSpecularRoughness = saturate(evalFloat(me, keys.mOuterSpecularRoughness, tls, state));
+        if (keys.mOuterSpecularRoughening.isValid() && me->get(keys.mOuterSpecularRoughening) &&
+            state.isEntering()) {
+            params.mRoughness = coatedRoughness(params.mRoughness, params.mOuterSpecular,
+                                                params.mOuterSpecularRoughness);
+            params.mSecondaryRoughness = coatedRoughness(params.mSecondaryRoughness, params.mOuterSpecular,
+                                                         params.mOuterSpecularRoughness);
+        }
 
         params.mOuterSpecularNormalDial = evalFloat(me, keys.mOuterSpecularNormalDial, tls, state);
         if (me->get(keys.mUseOuterSpecularNormal)) {
@@ -1451,6 +1467,12 @@ resolveSpecularParams(const DwaBase* me,
         (castsCaustics || !state.isCausticPath())) {
         params.mSpecular = saturate(evalFloat(me, keys.mSpecular, tls, state));
         params.mRoughness = saturate(evalFloat(me, keys.mRoughness, tls, state));
+        if (keys.mSecondarySpecular.isValid()) {
+            params.mSecondarySpecular = saturate(evalFloat(me, keys.mSecondarySpecular, tls, state));
+            if (!isZero(params.mSecondarySpecular)) {
+                params.mSecondaryRoughness = saturate(evalFloat(me, keys.mSecondaryRoughness, tls, state));
+            }
+        }
 
         if (hints.mRequiresAnisotropyParams) {
             params.mAnisotropy = evalFloat(me, keys.mAnisotropy, tls, state);

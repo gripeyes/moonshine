@@ -42,6 +42,8 @@ collectAttributeKeys()
     keys.mSpecularModel                 = attrSpecularModel;
     keys.mRefractiveIndex               = attrRefractiveIndex;
     keys.mRoughness                     = attrRoughness;
+    keys.mSecondarySpecular             = attrSecondarySpecular;
+    keys.mSecondaryRoughness            = attrSecondaryRoughness;
     keys.mAnisotropy                    = attrAnisotropy;
     keys.mShadingTangent                = attrShadingTangent;
     keys.mShowDiffuse                   = attrShowDiffuse;
@@ -62,6 +64,7 @@ collectAttributeKeys()
     keys.mOuterSpecularModel            = attrClearcoatModel;
     keys.mOuterSpecularRefractiveIndex  = attrClearcoatRefractiveIndex;
     keys.mOuterSpecularRoughness        = attrClearcoatRoughness;
+    keys.mOuterSpecularRoughening       = attrClearcoatRoughening;
     keys.mOuterSpecularThickness        = attrClearcoatThickness;
     keys.mOuterSpecularAttenuationColor = attrClearcoatAttenuationColor;
     keys.mOuterSpecularUseBending       = attrClearcoatUseBending;

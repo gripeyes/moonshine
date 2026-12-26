@@ -286,6 +286,18 @@ void blendCommonSpecularParams(const float mask,
             params.mRoughness = lerp(params0.mRoughness,
                                      params1.mRoughness,
                                      mask);
+            params.mSecondarySpecular = lerp(params0.mSecondarySpecular,
+                                             params1.mSecondarySpecular,
+                                             mask);
+            if (isZero(params0.mSecondarySpecular)) {
+                params.mSecondaryRoughness = params1.mSecondaryRoughness;
+            } else if (isZero(params1.mSecondarySpecular)) {
+                params.mSecondaryRoughness = params0.mSecondaryRoughness;
+            } else {
+                params.mSecondaryRoughness = lerp(params0.mSecondaryRoughness,
+                                                  params1.mSecondaryRoughness,
+                                                  mask);
+            }
             if (!isZero(params0.mAnisotropy) &&
                 !isZero(params1.mAnisotropy)) {
                 params.mAnisotropy = lerp(params0.mAnisotropy,
@@ -304,10 +316,14 @@ void blendCommonSpecularParams(const float mask,
             }
         } else if (!isZero(params1.mSpecular)) {
             params.mRoughness = params1.mRoughness;
+            params.mSecondarySpecular = params1.mSecondarySpecular;
+            params.mSecondaryRoughness = params1.mSecondaryRoughness;
             params.mAnisotropy = params1.mAnisotropy;
             asCpp(params.mShadingTangent) = asCpp(params1.mShadingTangent);
         } else { // !isZero(params0.mSpecular)
             params.mRoughness = params0.mRoughness;
+            params.mSecondarySpecular = params0.mSecondarySpecular;
+            params.mSecondaryRoughness = params0.mSecondaryRoughness;
             params.mAnisotropy = params0.mAnisotropy;
             asCpp(params.mShadingTangent) = asCpp(params0.mShadingTangent);
         }

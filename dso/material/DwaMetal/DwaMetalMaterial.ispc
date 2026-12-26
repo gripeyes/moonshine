@@ -33,6 +33,8 @@ export uniform DwaBaseAttributeFuncs DwaMetalMaterial_collectAttributeFuncs()
     fns.mEvalAttrMetallicColor              = (uniform intptr_t) (void*) evalAttrMetallicColor;
     fns.mEvalAttrMetallicEdgeColor          = (uniform intptr_t) (void*) evalAttrMetallicEdgeColor;
     fns.mEvalAttrRoughness                  = (uniform intptr_t) (void*) evalAttrRoughness;
+    fns.mEvalAttrSecondarySpecular          = (uniform intptr_t) (void*) evalAttrSecondarySpecular;
+    fns.mEvalAttrSecondaryRoughness         = (uniform intptr_t) (void*) evalAttrSecondaryRoughness;
     fns.mEvalAttrAnisotropy                 = (uniform intptr_t) (void*) evalAttrAnisotropy;
     fns.mEvalAttrShadingTangent             = (uniform intptr_t) (void*) evalAttrShadingTangent;
     /* fns.mGetAttrShowTransmission            = (uniform intptr_t) (void*) getAttrShowTransmission; */
@@ -49,6 +51,7 @@ export uniform DwaBaseAttributeFuncs DwaMetalMaterial_collectAttributeFuncs()
     fns.mGetAttrOuterSpecularModel              = (uniform intptr_t) (void*) getAttrClearcoatModel;
     fns.mGetAttrOuterSpecularRefractiveIndex    = (uniform intptr_t) (void*) getAttrClearcoatRefractiveIndex;
     fns.mEvalAttrOuterSpecularRoughness         = (uniform intptr_t) (void*) evalAttrClearcoatRoughness;
+    fns.mGetAttrOuterSpecularRoughening         = (uniform intptr_t) (void*) getAttrClearcoatRoughening;
     fns.mEvalAttrOuterSpecularThickness         = (uniform intptr_t) (void*) evalAttrClearcoatThickness;
     fns.mEvalAttrOuterSpecularAttenuationColor  = (uniform intptr_t) (void*) evalAttrClearcoatAttenuationColor;
     fns.mGetAttrOuterSpecularUseBending         = (uniform intptr_t) (void*) getAttrClearcoatUseBending;

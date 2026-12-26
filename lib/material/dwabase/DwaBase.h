@@ -261,6 +261,7 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Int>     mOuterSpecularModel;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mOuterSpecularRefractiveIndex;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mOuterSpecularRoughness;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mOuterSpecularRoughening;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mOuterSpecularThickness;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mOuterSpecularAttenuationColor;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mOuterSpecularUseBending;
@@ -275,6 +276,8 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mMetallicColor;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mMetallicEdgeColor;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mRoughness;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mSecondarySpecular;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mSecondaryRoughness;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mAnisotropy;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Vec2f>   mShadingTangent;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mIridescence;
