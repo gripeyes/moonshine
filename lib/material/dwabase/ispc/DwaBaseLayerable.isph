@@ -240,6 +240,7 @@ struct DwaBaseParameters
     float mFuzz;
     Color mFuzzAlbedo;
     float mFuzzRoughness;
+    bool mUseLtcSheen;
     bool  mFuzzUseAbsorbingFibers;
     Vec3f mFuzzNormal;
     float mFuzzNormalDial;
@@ -304,6 +305,7 @@ struct DwaBaseParameters
 
     // diffuse params
     Color mAlbedo;
+    bool mUseEon;
     float mDiffuseRoughness;
     Color mScatteringRadius;
     float mCreaseAttenuation;

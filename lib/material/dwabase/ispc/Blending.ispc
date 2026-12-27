@@ -77,6 +77,7 @@ void blendFuzzParams(const uniform int colorSpace,
                                                 params1.mFuzzAlbedo,
                                                 mask,
                                                 colorSpace);
+            params.mUseLtcSheen = mask < 0.5f ? params0.mUseLtcSheen : params1.mUseLtcSheen;
             params.mFuzzUseAbsorbingFibers = params0.mFuzzUseAbsorbingFibers ||
                                              params1.mFuzzUseAbsorbingFibers;
             params.mFuzzNormal = normalize(lerp(params0.mFuzzNormal,
@@ -84,11 +85,13 @@ void blendFuzzParams(const uniform int colorSpace,
                                                 mask));
         } else if (!isZero(params1.mFuzz)) {
             params.mFuzzRoughness           = params1.mFuzzRoughness;
+            params.mUseLtcSheen = params1.mUseLtcSheen;
             params.mFuzzUseAbsorbingFibers  = params1.mFuzzUseAbsorbingFibers;
             params.mFuzzAlbedo              = params1.mFuzzAlbedo;
             params.mFuzzNormal              = params1.mFuzzNormal;
         } else { // params0.mFuzz != 0.0f
             params.mFuzzRoughness           = params0.mFuzzRoughness;
+            params.mUseLtcSheen = params0.mUseLtcSheen;
             params.mFuzzUseAbsorbingFibers  = params0.mFuzzUseAbsorbingFibers;
             params.mFuzzAlbedo              = params0.mFuzzAlbedo;
             params.mFuzzNormal              = params0.mFuzzNormal;
@@ -955,6 +958,7 @@ void blendDiffuseParams(const uniform int colorSpace,
                                              params1.mCreaseAttenuation,
                                              mask);
             params.mDiffuseTransmissionBlendingBehavior = params1.mDiffuseTransmissionBlendingBehavior;
+            params.mUseEon = mask < 0.5f ? params0.mUseEon : params1.mUseEon;
             params.mDiffuseRoughness = lerp(params0.mDiffuseRoughness,
                                             params1.mDiffuseRoughness,
                                             mask);
@@ -963,12 +967,14 @@ void blendDiffuseParams(const uniform int colorSpace,
             params.mScatteringRadius = params1.mScatteringRadius;
             params.mCreaseAttenuation = params1.mCreaseAttenuation;
             params.mDiffuseTransmissionBlendingBehavior = params1.mDiffuseTransmissionBlendingBehavior;
+            params.mUseEon = params1.mUseEon;
             params.mDiffuseRoughness = params1.mDiffuseRoughness;
         } else {
             // only mtl0 has SSS
             params.mScatteringRadius = params0.mScatteringRadius;
             params.mCreaseAttenuation = params0.mCreaseAttenuation;
             params.mDiffuseTransmissionBlendingBehavior = params0.mDiffuseTransmissionBlendingBehavior;
+            params.mUseEon = params0.mUseEon;
             params.mDiffuseRoughness = params0.mDiffuseRoughness;
         }
     }

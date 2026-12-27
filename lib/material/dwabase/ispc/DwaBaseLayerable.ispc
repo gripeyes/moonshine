@@ -852,16 +852,18 @@ DWABASE_createLobes(const uniform Material * uniform me,
 
     // Fuzz
     if (!isZero(params->mFuzz) && isEntering(state) == true &&
-            !isZero(params->mFuzzRoughness)) {
+            (params->mUseLtcSheen || !isZero(params->mFuzzRoughness))) {
 
         // This mapping for roughness is for backwards compatibility
         // can be removed soon
         VelvetBRDF fuzz;
         VelvetBRDF_init(fuzz,
                         params->mFuzzNormal,
-                        clamp(0.05f + params->mFuzzRoughness, 0.0f, 1.0f),
+                        params->mUseLtcSheen ? params->mFuzzRoughness :
+                            clamp(0.05f + params->mFuzzRoughness, 0.0f, 1.0f),
                         params->mFuzzAlbedo,
                         params->mFuzzUseAbsorbingFibers);
+        fuzz.mUseLtc = params->mUseLtcSheen;
 
         BsdfBuilder_addVelvetBRDF(bsdfBuilder,
                                   fuzz,
@@ -1230,6 +1232,7 @@ DWABASE_createLobes(const uniform Material * uniform me,
                                  params->mToonDiffuseParams.mTerminatorShift,
                                  flatness,
                                  params->mToonDiffuseParams.mFlatnessFalloff);
+            diffuseRefl.mUseEon = params->mUseEon;
 
             BsdfBuilder_addFlatDiffuseBRDF(bsdfBuilder, diffuseRefl,
                                            params->mFabricAttenuation,
@@ -1485,6 +1488,7 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     params->mFuzz = 0.0f;
     params->mFuzzRoughness = 0.0f;
     params->mFuzzAlbedo = sWhite;
+    params->mUseLtcSheen = false;
     params->mFuzzUseAbsorbingFibers = false;
     params->mFuzzNormal = Vec3f_ctor(0.0f, 0.0f, 0.0f);
 
@@ -1543,6 +1547,7 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
 
     // diffuse params
     params->mAlbedo = sBlack;
+    params->mUseEon = false;
     params->mDiffuseRoughness = 0.0f;
     params->mScatteringRadius = sBlack;
     params->mCreaseAttenuation = 0.0f;

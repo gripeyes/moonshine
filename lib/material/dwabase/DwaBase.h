@@ -251,6 +251,7 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mFuzz;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mFuzzAlbedo;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mFuzzRoughness;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mUseLtcSheen;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mFuzzUseAbsorbingFibers;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mUseFuzzNormal;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::SceneObject *> mFuzzNormal;
@@ -306,6 +307,7 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mDispersionAbbeNumber;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mShowDiffuse;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mAlbedo;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>   mUseEon;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mDiffuseRoughness;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Int>     mSubsurface;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mScatteringColor;

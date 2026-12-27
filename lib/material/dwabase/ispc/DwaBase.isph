@@ -247,6 +247,7 @@ struct DwaBaseAttributeFuncs
     uniform intptr_t mEvalAttrFuzz;
     uniform intptr_t mEvalAttrFuzzAlbedo;
     uniform intptr_t mEvalAttrFuzzRoughness;
+    uniform intptr_t mGetAttrUseLtcSheen;
     uniform intptr_t mGetAttrFuzzUseAbsorbingFibers;
     uniform intptr_t mEvalAttrFuzzNormalDial;
 
@@ -284,6 +285,7 @@ struct DwaBaseAttributeFuncs
     uniform intptr_t mGetAttrDispersionAbbeNumber;
     uniform intptr_t mGetAttrShowDiffuse;
     uniform intptr_t mEvalAttrAlbedo;
+    uniform intptr_t mGetAttrUseEon;
     uniform intptr_t mEvalAttrDiffuseRoughness;
     uniform intptr_t mGetAttrSubsurface;
     uniform intptr_t mEvalAttrScatteringColor;
@@ -561,6 +563,7 @@ DWABASE_initDwaBaseAttributeFuncs(uniform DwaBaseAttributeFuncs &fns)
     fns.mGetAttrShowFuzz                        = 0;
     fns.mEvalAttrFuzzAlbedo                     = 0;
     fns.mEvalAttrFuzzRoughness                  = 0;
+    fns.mGetAttrUseLtcSheen          = 0;
     fns.mGetAttrFuzzUseAbsorbingFibers          = 0;
     fns.mEvalAttrFuzzNormalDial                 = 0;
 
@@ -601,6 +604,7 @@ DWABASE_initDwaBaseAttributeFuncs(uniform DwaBaseAttributeFuncs &fns)
 
     fns.mGetAttrShowDiffuse                     = 0;
     fns.mEvalAttrAlbedo                         = 0;
+    fns.mGetAttrUseEon               = 0;
     fns.mEvalAttrDiffuseRoughness               = 0;
     fns.mGetAttrSubsurface                      = 0;
     fns.mEvalAttrScatteringColor                = 0;

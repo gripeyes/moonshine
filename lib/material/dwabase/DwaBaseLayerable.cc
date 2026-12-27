@@ -300,15 +300,17 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
 
     // Fuzz
     if (!scene_rdl2::math::isZero(params.mFuzz) && state.isEntering() == true &&
-            !scene_rdl2::math::isZero(params.mFuzzRoughness)) {
+            (params.mUseLtcSheen || !scene_rdl2::math::isZero(params.mFuzzRoughness))) {
 
         // This mapping for roughness is for backwards compatibility
         // can be removed soon
-        const moonray::shading::VelvetBRDF fuzz(
+        moonray::shading::VelvetBRDF fuzz(
                 scene_rdl2::math::asCpp(params.mFuzzNormal),
-                scene_rdl2::math::clamp(0.05f + params.mFuzzRoughness, 0.0f, 1.0f),
+                params.mUseLtcSheen ? params.mFuzzRoughness :
+                    scene_rdl2::math::clamp(0.05f + params.mFuzzRoughness, 0.0f, 1.0f),
                 scene_rdl2::math::asCpp(params.mFuzzAlbedo),
                 params.mFuzzUseAbsorbingFibers);
+        fuzz.setUseLtc(params.mUseLtcSheen);
 
         builder.addVelvetBRDF(fuzz,
                               params.mFuzz,
@@ -661,12 +663,13 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
             const float flatness = params.mToonDiffuseParams.mFlatness * params.mToonDiffuseParams.mToonDiffuse;
 
             // flat diffuse is oren-nayar with an optional NPR parameter (flatness)
-            const moonray::shading::FlatDiffuseBRDF diffuseRefl(shadingN,
+            moonray::shading::FlatDiffuseBRDF diffuseRefl(shadingN,
                                                                 reflectionAlbedo,
                                                                 params.mDiffuseRoughness,
                                                                 params.mToonDiffuseParams.mTerminatorShift,
                                                                 flatness,
                                                                 params.mToonDiffuseParams.mFlatnessFalloff);
+            diffuseRefl.setUseEon(params.mUseEon);
 
             builder.addFlatDiffuseBRDF(diffuseRefl,
                                        params.mFabricAttenuation,

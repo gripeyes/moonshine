@@ -22,6 +22,7 @@ export uniform DwaBaseAttributeFuncs DwaBaseMaterial_collectAttributeFuncs()
     fns.mEvalAttrFuzz                       = (uniform intptr_t) (void*) evalAttrFuzz;
     fns.mEvalAttrFuzzRoughness              = (uniform intptr_t) (void*) evalAttrFuzzRoughness;
     fns.mEvalAttrFuzzAlbedo                 = (uniform intptr_t) (void*) evalAttrFuzzAlbedo;
+    fns.mGetAttrUseLtcSheen      = (uniform intptr_t) (void*) getAttrUseLtcSheen;
     fns.mGetAttrFuzzUseAbsorbingFibers      = (uniform intptr_t) (void*) getAttrFuzzUseAbsorbingFibers;
     fns.mEvalAttrFuzzNormalDial             = (uniform intptr_t) (void*) evalAttrFuzzNormalDial;
 
@@ -48,6 +49,7 @@ export uniform DwaBaseAttributeFuncs DwaBaseMaterial_collectAttributeFuncs()
     fns.mGetAttrDispersionAbbeNumber        = (uniform intptr_t) (void*) getAttrDispersionAbbeNumber;
     fns.mGetAttrShowDiffuse                 = (uniform intptr_t) (void*) getAttrShowDiffuse;
     fns.mEvalAttrAlbedo                     = (uniform intptr_t) (void*) evalAttrAlbedo;
+    fns.mGetAttrUseEon           = (uniform intptr_t) (void*) getAttrUseEon;
     fns.mEvalAttrDiffuseRoughness           = (uniform intptr_t) (void*) evalAttrDiffuseRoughness;
     fns.mGetAttrSubsurface                  = (uniform intptr_t) (void*) getAttrSubsurface;
     fns.mEvalAttrScatteringColor            = (uniform intptr_t) (void*) evalAttrScatteringColor;

@@ -49,6 +49,15 @@
                 "show_fuzz": "true"
             }
         },
+        "attrUseLtcSheen": {
+            "name": "use_ltc_sheen",
+            "label": "LTC sheen",
+            "comment": "Use a fiber scattering fit for grazing sheen. Fuzz roughness controls its width.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Fuzz",
+            "enable if": { "show_fuzz": "true" }
+        },
         "attrFuzzUseAbsorbingFibers": {
             "name": "use_absorbing_fuzz_fibers",
             "label": "use absorbing fuzz fibers",
