@@ -3,13 +3,14 @@
         "attrNormalAAStrategy": {
             "name": "normal_AA_strategy",
             "label": "normal AA strategy",
-            "comment": "Normal map anti-aliasing strategy to use - 'none' uses regular mip-mapping, 'toksvig' increases specular roughness corresponding to the geometric details filtered out because of mip-mapping.",
+            "comment": "Normal map anti-aliasing strategy to use - 'none' uses regular mip-mapping, 'toksvig' increases specular roughness corresponding to the geometric details filtered out because of mip-mapping, 'directional' does the same per direction from the 'normal variance' input, so brushed or woven bumps blur along the way they run.",
             "type": "Int",
             "flags": "FLAGS_ENUMERABLE",
             "group": "Normal Anti-aliasing",
             "enum": {
                 "none": "0",
-                "toksvig": "1"
+                "toksvig": "1",
+                "directional": "2"
             },
             "default": "0"
         },
@@ -19,10 +20,27 @@
             "comment": "Controls the amount roughness compensation from the normal map AA strategy.",
             "type": "Float",
             "default": "1.0f",
+            "group": "Normal Anti-aliasing"
+        },
+        "attrNormalVariance": {
+            "name": "normal_variance",
+            "label": "normal variance",
+            "comment": "Bumps lost to mip-mapping, for the 'directional' strategy. Connect a NormalVarianceMap reading the same bumps as 'input normal'.",
+            "type": "Vec3f",
+            "flags": "FLAGS_BINDABLE",
+            "default": "Vec3f(0.0f, 0.0f, 0.0f)",
             "group": "Normal Anti-aliasing",
             "enable if": {
-                "normal_AA_strategy": "1"
+                "normal_AA_strategy": "2"
             }
+        },
+        "attrMicrofacetNormals": {
+            "name": "microfacet_normals",
+            "label": "microfacet normals",
+            "comment": "Treats strong bumps as tiny facets that shadow and reflect each other instead of bending the normal until the reflection fits. Keeps the shape of highlights on deep relief such as chisel marks, hammered metal and coarse weave. Mild bumps look best with this off.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Normal"
         }
     }
 }

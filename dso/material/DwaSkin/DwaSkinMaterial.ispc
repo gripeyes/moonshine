@@ -77,6 +77,8 @@ export uniform DwaBaseAttributeFuncs DwaSkinMaterial_collectAttributeFuncs()
     fns.mEvalAttrInputNormalDial            = (uniform intptr_t) (void*) evalAttrInputNormalDial;
     fns.mGetAttrNormalAAStrategy            = (uniform intptr_t) (void*) getAttrNormalAAStrategy;
     fns.mGetAttrNormalAADial                = (uniform intptr_t) (void*) getAttrNormalAADial;
+    fns.mEvalAttrNormalVariance             = (uniform intptr_t) (void*) evalAttrNormalVariance;
+    fns.mGetAttrMicrofacetNormals           = (uniform intptr_t) (void*) getAttrMicrofacetNormals;
 
     return fns;
 }

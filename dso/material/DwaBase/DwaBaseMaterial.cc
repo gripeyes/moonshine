@@ -105,6 +105,8 @@ collectAttributeKeys()
     keys.mInputNormalDial               = attrInputNormalDial;
     keys.mNormalAAStrategy              = attrNormalAAStrategy;
     keys.mNormalAADial                  = attrNormalAADial;
+    keys.mNormalVariance                = attrNormalVariance;
+    keys.mMicrofacetNormals             = attrMicrofacetNormals;
     keys.mThinGeometry                  = attrThinGeometry;
     keys.mCastsCaustics                 = attrCastsCaustics;
 

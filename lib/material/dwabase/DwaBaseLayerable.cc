@@ -79,6 +79,13 @@ DwaBaseLayerable::registerShadeTimeEventMessages()
 
 namespace {
 
+// Bumps lost to filtering blur even a mirror
+bool
+hasNormalVariance(const ispc::DwaBaseParameters &params)
+{
+    return params.mNormalVariance.x > 0.0f || params.mNormalVariance.y > 0.0f;
+}
+
 // Adds the metallic reflection for one roughness
 void
 addConductorLobe(moonray::shading::BsdfBuilder &builder,
@@ -95,7 +102,7 @@ addConductorLobe(moonray::shading::BsdfBuilder &builder,
 {
     const float roughnessClamped = scene_rdl2::math::max(roughness, minRoughness);
 
-    if (roughnessClamped < scene_rdl2::math::sEpsilon) {
+    if (roughnessClamped < scene_rdl2::math::sEpsilon && !hasNormalVariance(params)) {
         const moonray::shading::MirrorBRDF conductorBRDF(
                 N,
                 scene_rdl2::math::asCpp(params.mMetallicColor),
@@ -180,7 +187,7 @@ addDielectricLobe(moonray::shading::BsdfBuilder &builder,
         transmissionRoughnessClamped = scene_rdl2::math::max(transmissionRoughness, minRoughness);
     }
 
-    if (roughnessClamped < scene_rdl2::math::sEpsilon) {
+    if (roughnessClamped < scene_rdl2::math::sEpsilon && !hasNormalVariance(params)) {
         const moonray::shading::MirrorBSDF dielectricBSDF(
                 N,
                 reflIor,
@@ -291,6 +298,8 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
     if (uParams.mPreventLightCulling) {
         builder.setPreventLightCulling(true);
     }
+
+    builder.setNormalFacets(params.mNormalFacets);
 
     const scene_rdl2::rdl2::LightSet* diffuseLightSet = reinterpret_cast<const scene_rdl2::rdl2::LightSet*>(params.mDiffuseLightSet);
     const scene_rdl2::rdl2::LightSet* specularLightSet = reinterpret_cast<const scene_rdl2::rdl2::LightSet*>(params.mSpecularLightSet);
@@ -559,6 +568,7 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
         }
 
         // Metallic and dielectric specular reflection lobes
+        builder.setNormalVariance(scene_rdl2::math::asCpp(params.mNormalVariance));
 
         // Metallic specular reflection lobe
         const float metallicWeight = params.mSpecular * params.mMetallic;

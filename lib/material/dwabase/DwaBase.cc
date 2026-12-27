@@ -553,6 +553,12 @@ DwaBase::DwaBase(const scene_rdl2::rdl2::SceneClass& sceneClass,
 
         MNRY_ASSERT(mAttrKeys.mNormalAADial.isValid());
         MNRY_ASSERT(mIspc.mAttrFuncs.mGetAttrNormalAADial);
+
+        MNRY_ASSERT(mAttrKeys.mNormalVariance.isValid());
+        MNRY_ASSERT(mIspc.mAttrFuncs.mEvalAttrNormalVariance);
+
+        MNRY_ASSERT(mAttrKeys.mMicrofacetNormals.isValid());
+        MNRY_ASSERT(mIspc.mAttrFuncs.mGetAttrMicrofacetNormals);
     }
 }
 
@@ -970,6 +976,7 @@ resolveNormalParams(const DwaBase* me,
                     const DwaBaseAttributeKeys& keys,
                     ispc::DwaBaseParameters &params)
 {
+    params.mNormalFacets = keys.mMicrofacetNormals.isValid() && me->get(keys.mMicrofacetNormals);
     if (keys.mInputNormal.isValid()) {
         params.mNormalDial = evalFloat(me, keys.mInputNormalDial, tls, state);
         if (keys.mNormalAAStrategy.isValid()) {
@@ -999,6 +1006,14 @@ resolveNormalParams(const DwaBase* me,
                                                nullptr,
                                                &unadaptedN);
             asCpp(params.mDiffuseNormal) = unadaptedN;
+        }
+        if (params.mNormalFacets) {
+            // The facets shadow each other, so the normal needs no bending
+            params.mNormal = params.mDiffuseNormal;
+        }
+        if (params.mNormalAAStrategy == ispc::NORMAL_AA_STRATEGY_DIRECTIONAL) {
+            const float dial = params.mNormalDial * params.mNormalDial * max(params.mNormalAADial, 0.0f);
+            asCpp(params.mNormalVariance) = evalVec3f(me, keys.mNormalVariance, tls, state) * dial;
         }
 
         const ispc::DwaBase* dwabase = reinterpret_cast<const ispc::DwaBase* >(getDwaBaseMaterialStruct(me));
@@ -1444,12 +1459,17 @@ resolveOuterSpecularParams(const DwaBase* me,
 
         params.mOuterSpecularNormalDial = evalFloat(me, keys.mOuterSpecularNormalDial, tls, state);
         if (me->get(keys.mUseOuterSpecularNormal)) {
+            scene_rdl2::math::Vec3f unadaptedN;
             asCpp(params.mOuterSpecularNormal) = evalNormal(me,
                                                             keys.mOuterSpecularNormal,
                                                             params.mOuterSpecularNormalDial,
                                                             tls,
                                                             state,
-                                                            &params.mOuterSpecularNormalLength);
+                                                            &params.mOuterSpecularNormalLength,
+                                                            &unadaptedN);
+            if (params.mNormalFacets) {
+                asCpp(params.mOuterSpecularNormal) = unadaptedN;
+            }
             params.mOuterSpecularNormalDial = me->get(keys.mOuterSpecularNormalDial);
         }
 

@@ -363,6 +363,11 @@ finline std::ostream& operator<<(std::ostream& os,
         << "mNormalDial: " << p.mNormalDial << "\n"
         << "mNormalAAStrategy: " << p.mNormalAAStrategy << "\n"
         << "mNormalAADial: " << p.mNormalAADial << "\n"
+        << "mNormalVariance: "
+            << scene_rdl2::math::asCpp(p.mNormalVariance).x << " "
+            << scene_rdl2::math::asCpp(p.mNormalVariance).y << " "
+            << scene_rdl2::math::asCpp(p.mNormalVariance).z << " " << "\n"
+        << "mNormalFacets: " << p.mNormalFacets << "\n"
         << "mEmission: "
             << scene_rdl2::math::asCpp(p.mEmission).r << " "
             << scene_rdl2::math::asCpp(p.mEmission).g << " "
@@ -1224,6 +1229,8 @@ public:
         params.mNormalLength = 1.0f;
         params.mNormalAAStrategy = ispc::NormalAAStrategyType::NORMAL_AA_STRATEGY_NONE;
         params.mNormalAADial = 1.0f;
+        scene_rdl2::math::asCpp(params.mNormalVariance) = scene_rdl2::math::Vec3f(0.0f, 0.0f, 0.0f);
+        params.mNormalFacets = false;
         scene_rdl2::math::asCpp(params.mEmission) = scene_rdl2::math::sBlack;
         params.mEvalSubsurfaceNormalFn = 0;
 

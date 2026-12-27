@@ -334,6 +334,8 @@ struct DwaBaseAttributeFuncs
     uniform intptr_t mGetAttrPreventLightCulling;
     uniform intptr_t mGetAttrNormalAAStrategy;
     uniform intptr_t mGetAttrNormalAADial;
+    uniform intptr_t mEvalAttrNormalVariance;
+    uniform intptr_t mGetAttrMicrofacetNormals;
     uniform intptr_t mEvalAttrInputNormalDial;
 
     uniform intptr_t mEvalNormalInput;
@@ -693,6 +695,8 @@ DWABASE_initDwaBaseAttributeFuncs(uniform DwaBaseAttributeFuncs &fns)
     fns.mGetAttrPreventLightCulling             = 0;
     fns.mGetAttrNormalAAStrategy                = 0;
     fns.mGetAttrNormalAADial                    = 0;
+    fns.mEvalAttrNormalVariance                 = 0;
+    fns.mGetAttrMicrofacetNormals               = 0;
     fns.mEvalAttrInputNormalDial                = 0;
 
     // aggregate evaluation inputs
