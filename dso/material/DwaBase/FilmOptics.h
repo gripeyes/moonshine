@@ -22,7 +22,20 @@ inline double power(double mu, double nm, const Medium& s, Complex n)
 {
     const double a = s.incident, b = s.index;
     const double q = a*a*(1-mu*mu);
-    const Complex z = std::sqrt(n*n-q);
+    // Measured samples have bounded, positive eta and extinction. Use
+    // the Cartesian principal root and solve its smaller component by
+    // division to avoid cancellation. Keep general complex arithmetic
+    // for arbitrary user inputs, including lossless dielectrics.
+    const Complex d = n*n-q;
+    Complex z;
+    if (s.metal >= 2 && d.imag() > 0) {
+        const double magnitude = std::sqrt(std::norm(d));
+        const double large = std::sqrt(.5*(magnitude + std::abs(d.real())));
+        const double small = .5*d.imag()/large;
+        z = d.real() < 0 ? Complex(small,large) : Complex(large,small);
+    } else {
+        z = std::sqrt(d);
+    }
     if ((s.thickness == 0 || a == b) && n == Complex(a)) return 0;
     if (mu <= 0) return 1;
     const double x = a*mu;
