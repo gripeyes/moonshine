@@ -56,7 +56,7 @@
             "type": "Bool",
             "default": "false",
             "group": "Fuzz",
-            "enable if": { "show_fuzz": "true" }
+            "disable when": "{ show_fuzz != 1 } { fuzz_structure != sheen }"
         },
         "attrFuzzStructure": {
             "name": "fuzz_structure",
@@ -81,7 +81,7 @@
             "default": "1.0f",
             "flags": "FLAGS_BINDABLE",
             "group": "Fuzz",
-            "enable if": { "show_fuzz": "true" },
+            "disable when": "{ show_fuzz != 1 } { fuzz_structure == sheen }",
             "min": "0.0f"
         },
         "attrFuzzThreadAngle": {
@@ -92,7 +92,7 @@
             "default": "0.0f",
             "flags": "FLAGS_BINDABLE",
             "group": "Fuzz",
-            "enable if": { "show_fuzz": "true" }
+            "disable when": "{ show_fuzz != 1 } { fuzz_structure != threads }"
         },
         "attrFuzzUseAbsorbingFibers": {
             "name": "use_absorbing_fuzz_fibers",
@@ -101,9 +101,7 @@
             "type": "Bool",
             "default": "false",
             "group": "Fuzz",
-            "enable if": {
-                "show_fuzz": "true"
-            }
+            "disable when": "{ show_fuzz != 1 } { fuzz_structure != sheen }"
         },
         "attrFuzzNormal": {
             "name": "fuzz_normal",
