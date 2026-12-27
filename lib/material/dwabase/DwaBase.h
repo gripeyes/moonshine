@@ -252,6 +252,9 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mFuzzAlbedo;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mFuzzRoughness;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mUseLtcSheen;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Int>     mFuzzStructure;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mFuzzDensity;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mFuzzThreadAngle;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mFuzzUseAbsorbingFibers;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mUseFuzzNormal;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::SceneObject *> mFuzzNormal;

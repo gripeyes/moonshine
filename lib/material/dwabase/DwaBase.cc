@@ -1377,6 +1377,12 @@ resolveFuzzParams(const DwaBase* me,
                                                state);
 
         params.mUseLtcSheen = me->get(keys.mUseLtcSheen);
+        // DwaVelvetMaterial has its own fuzz controls without these.
+        if (keys.mFuzzStructure.isValid()) {
+            params.mFuzzStructure = me->get(keys.mFuzzStructure);
+            params.mFuzzDensity = max(evalFloat(me, keys.mFuzzDensity, tls, state), 0.0f);
+            params.mFuzzThreadAngle = evalFloat(me, keys.mFuzzThreadAngle, tls, state);
+        }
         params.mFuzzUseAbsorbingFibers = me->get(keys.mFuzzUseAbsorbingFibers);
     }
 }
