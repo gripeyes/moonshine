@@ -86,6 +86,17 @@
                 "show_clearcoat": "true"
             }
         },
+        "attrClearcoatInternalReflections" : {
+            "name": "clearcoat_internal_reflections",
+            "label": "clearcoat internal reflections",
+            "comment": "keeps the light that a bending clearcoat reflects back down onto a metallic or specular surface. Satin and rough metal below the clearcoat stay brighter and more saturated. Needs 'clearcoat bending'",
+            "type": "Bool",
+            "default": "false",
+            "group": "Clearcoat",
+            "enable if": {
+                "show_clearcoat": "true"
+            }
+        },
         "attrClearcoatThickness" : {
             "name": "clearcoat_thickness",
             "label": "clearcoat thickness",

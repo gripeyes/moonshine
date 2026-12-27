@@ -856,6 +856,7 @@ DWABASE_createOpticalLobes(const uniform Material * uniform me,
     }
 
     BsdfBuilder_setNormalFacets(bsdfBuilder, params->mNormalFacets);
+    BsdfBuilder_setCoatReturns(bsdfBuilder, params->mCoatReturns);
 
     // Apply roughness clamping
     // FIXME: We should handle roughness clamping automatically
@@ -1650,6 +1651,7 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     params->mNormalAADial = 1.0f;
     params->mNormalVariance = Vec3f_ctor(0.0f, 0.0f, 0.0f);
     params->mNormalFacets = false;
+    params->mCoatReturns = false;
     params->mEmission = sBlack;
     params->mEvalSubsurfaceNormalFn = 0;
 

@@ -368,6 +368,7 @@ finline std::ostream& operator<<(std::ostream& os,
             << scene_rdl2::math::asCpp(p.mNormalVariance).y << " "
             << scene_rdl2::math::asCpp(p.mNormalVariance).z << " " << "\n"
         << "mNormalFacets: " << p.mNormalFacets << "\n"
+        << "mCoatReturns: " << p.mCoatReturns << "\n"
         << "mEmission: "
             << scene_rdl2::math::asCpp(p.mEmission).r << " "
             << scene_rdl2::math::asCpp(p.mEmission).g << " "
@@ -1231,6 +1232,7 @@ public:
         params.mNormalAADial = 1.0f;
         scene_rdl2::math::asCpp(params.mNormalVariance) = scene_rdl2::math::Vec3f(0.0f, 0.0f, 0.0f);
         params.mNormalFacets = false;
+        params.mCoatReturns = false;
         scene_rdl2::math::asCpp(params.mEmission) = scene_rdl2::math::sBlack;
         params.mEvalSubsurfaceNormalFn = 0;
 

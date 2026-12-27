@@ -140,6 +140,7 @@ copyOuterSpecularParams(const ispc::DwaBaseParameters& src,
     asCpp(dst.mOuterSpecularAttenuationColor) = asCpp(src.mOuterSpecularAttenuationColor);
     asCpp(dst.mOuterSpecularNormal) = asCpp(src.mOuterSpecularNormal);
     dst.mOuterSpecularNormalLength = src.mOuterSpecularNormalLength;
+    dst.mCoatReturns = src.mCoatReturns;
 }
 
 void blendOuterSpecularParams(const ispc::BlendColorSpace colorSpace,
@@ -173,6 +174,7 @@ void blendOuterSpecularParams(const ispc::BlendColorSpace colorSpace,
             params.mOuterSpecularNormalLength = lerp(params0.mOuterSpecularNormalLength,
                                                      params1.mOuterSpecularNormalLength,
                                                      mask);
+            params.mCoatReturns = mask < 0.5f ? params0.mCoatReturns : params1.mCoatReturns;
         } else if (!isZero(params1.mOuterSpecular)) {
             copyOuterSpecularParams(params1, params);
         } else { // params0.mOuterSpecular != 0.0f
