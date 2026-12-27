@@ -1197,6 +1197,11 @@ public:
         params.mDiffuseRoughness = 0.0f;
         params.mUseEon = false;
         scene_rdl2::math::asCpp(params.mScatteringRadius) = scene_rdl2::math::sBlack;
+        scene_rdl2::math::asCpp(params.mWalkDistance) = scene_rdl2::math::sBlack;
+        params.mWalkMode = 0;
+        params.mWalkAnisotropy = 0.0f;
+        params.mWalkExitIor = 1.0f;
+        params.mWalkExitRoughness = 0.0f;
         params.mCreaseAttenuation = 0.0f;
 
         scene_rdl2::math::asCpp(params.mDiffuseTransmission) = scene_rdl2::math::sBlack;

@@ -308,6 +308,11 @@ struct DwaBaseParameters
     bool mUseEon;
     float mDiffuseRoughness;
     Color mScatteringRadius;
+    Color mWalkDistance;
+    int mWalkMode;
+    float mWalkAnisotropy;
+    float mWalkExitIor;
+    float mWalkExitRoughness;
     float mCreaseAttenuation;
     uniform bool mSSSResolveSelfIntersections;
     uniform TraceSet * uniform mSubsurfaceTraceSet;

@@ -1174,7 +1174,10 @@ DWABASE_createLobes(const uniform Material * uniform me,
     }
 
     // Diffuse lobes
-    const varying bool zeroScatterRadius = isBlack(params->mScatteringRadius);
+    const SubsurfaceType bssrdfType = (SubsurfaceType)uParams->mSubsurface;
+    const varying bool customWalk = bssrdfType == SUBSURFACE_RANDOM_WALK && params->mWalkMode != 0;
+    const varying Color scatterDistance = customWalk ? params->mWalkDistance : params->mScatteringRadius;
+    const varying bool zeroScatterRadius = isBlack(scatterDistance);
     const varying Color diffuseTransmissionAttenuation = DWABASELAYERABLE_getDiffuseTransmissionAttenuation(params);
     const varying Color reflectionAlbedo = params->mAlbedo * diffuseTransmissionAttenuation;
     const varying bool blackAlbedo = isBlack(reflectionAlbedo);
@@ -1214,7 +1217,9 @@ DWABASE_createLobes(const uniform Material * uniform me,
 
     // Oren-Nayar and Subsurface Scattering Diffuse
     BsdfBuilder_startAdjacentComponents(bsdfBuilder);
-    if (!blackAlbedo) {
+    // A black medium absorbs on collision, but thin shells still transmit
+    // unscattered rays. Reserve the adjacent transmission share on all paths.
+    if (!blackAlbedo || (customWalk && !zeroScatterRadius)) {
         if (zeroScatterRadius) {
             // shading normal in most cases will be N,
             // but when blending toon materials it may be intentionally out of surface hemisphere
@@ -1242,7 +1247,6 @@ DWABASE_createLobes(const uniform Material * uniform me,
                                            labels->mDiffuse,
                                            params->mDiffuseLightSet);
         } else {
-            const SubsurfaceType bssrdfType = (SubsurfaceType)uParams->mSubsurface;
             if (bssrdfType == SUBSURFACE_NORMALIZED_DIFFUSION) {
                 NormalizedDiffusion diffuseRefl;
                 NormalizedDiffusion_init(diffuseRefl,
@@ -1279,14 +1283,19 @@ DWABASE_createLobes(const uniform Material * uniform me,
                 RandomWalkSubsurface rwSubsurface;
                 RandomWalkSubsurface_init(rwSubsurface,
                         params->mDiffuseNormal,
-                        reflectionAlbedo,
-                        params->mScatteringRadius,
+                        customWalk ? params->mAlbedo : reflectionAlbedo,
+                        scatterDistance,
                         params->mCreaseAttenuation,
                         params->mSSSResolveSelfIntersections,
                         me,
                         params->mSubsurfaceTraceSet,
                         params->mEvalSubsurfaceNormalFn
                         );
+                rwSubsurface.mWalkScale = diffuseTransmissionAttenuation;
+                rwSubsurface.mWalkMode = params->mWalkMode;
+                rwSubsurface.mAnisotropy = params->mWalkAnisotropy;
+                rwSubsurface.mExitIor = params->mWalkExitIor;
+                rwSubsurface.mExitRoughness = params->mWalkExitRoughness;
 
                 BsdfBuilder_addRandomWalkSubsurface(bsdfBuilder, rwSubsurface,
                         params->mFabricAttenuation,
@@ -1552,6 +1561,11 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     params->mUseEon = false;
     params->mDiffuseRoughness = 0.0f;
     params->mScatteringRadius = sBlack;
+    params->mWalkDistance = sBlack;
+    params->mWalkMode = 0;
+    params->mWalkAnisotropy = 0.0f;
+    params->mWalkExitIor = 1.0f;
+    params->mWalkExitRoughness = 0.0f;
     params->mCreaseAttenuation = 0.0f;
 
     params->mDiffuseTransmission = sBlack;

@@ -954,8 +954,8 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
                         const ispc::DwaBaseParameters &params1,
                         ispc::DwaBaseParameters &params)
 {
-    const bool mtl0HasDiffuse = (!isBlack(asCpp(params0.mAlbedo)));
-    const bool mtl1HasDiffuse = (!isBlack(asCpp(params1.mAlbedo)));
+    const bool mtl0HasDiffuse = (!isBlack(asCpp(params0.mAlbedo))) || params0.mWalkMode != 0;
+    const bool mtl1HasDiffuse = (!isBlack(asCpp(params1.mAlbedo))) || params1.mWalkMode != 0;
     const bool blocked = (isOne(params.mMetallic) ||
                           isZero(params.mFabricAttenuation) ||
                           isOne(params.mTransmission));
@@ -997,6 +997,28 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
             params.mDiffuseTransmissionBlendingBehavior = params0.mDiffuseTransmissionBlendingBehavior;
             params.mUseEon = params0.mUseEon;
             params.mDiffuseRoughness = params0.mDiffuseRoughness;
+        }
+
+        if (params0.mWalkMode != 0 || params1.mWalkMode != 0) {
+            if (mtl0HasDiffuse && mtl1HasDiffuse && params0.mWalkMode == params1.mWalkMode) {
+                params.mWalkMode = params0.mWalkMode;
+                asCpp(params.mWalkDistance) = lerp(asCpp(params0.mWalkDistance), asCpp(params1.mWalkDistance), mask);
+                params.mWalkAnisotropy = lerp(params0.mWalkAnisotropy, params1.mWalkAnisotropy, mask);
+                params.mWalkExitIor = lerp(params0.mWalkExitIor, params1.mWalkExitIor, mask);
+                params.mWalkExitRoughness = lerp(params0.mWalkExitRoughness, params1.mWalkExitRoughness, mask);
+            } else {
+                // Select one input so the distance matches its interpretation.
+                const bool choose0 = mtl0HasDiffuse && (!mtl1HasDiffuse || mask < 0.5f);
+                const auto& source = choose0 ? params0 : params1;
+                params.mWalkMode = source.mWalkMode;
+                params.mWalkDistance = source.mWalkDistance;
+                params.mWalkAnisotropy = source.mWalkAnisotropy;
+                params.mWalkExitIor = source.mWalkExitIor;
+                params.mWalkExitRoughness = source.mWalkExitRoughness;
+                if (params.mWalkMode == 0) {
+                    params.mScatteringRadius = source.mScatteringRadius;
+                }
+            }
         }
     }
 }

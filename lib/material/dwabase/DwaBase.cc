@@ -772,10 +772,30 @@ DwaBase::update()
         mIspc.mHints.mFabricIsOne = false;
     }
 
+    mIspc.mWalkMode = 0;
+    mIspc.mWalkAnisotropy = 0.0f;
+    mIspc.mWalkExitIor = 1.0f;
+    mIspc.mWalkExitRoughness = 0.0f;
+    if (mAttrKeys.mWalkInput.isValid() && get(mAttrKeys.mSubsurface) == ispc::SUBSURFACE_RANDOM_WALK) {
+        const int mode = get(mAttrKeys.mWalkInput);
+        if (mode == 1 || mode == 2) {
+            mIspc.mWalkMode = mode;
+            mIspc.mWalkAnisotropy = clamp(get(mAttrKeys.mWalkAnisotropy), -0.5f, 0.8f);
+            mIspc.mWalkExitIor = clamp(get(mAttrKeys.mWalkExitIor), 1.0f, 2.5f);
+            mIspc.mWalkExitRoughness = saturate(get(mAttrKeys.mWalkExitRoughness));
+        }
+    }
+
+    const bool hasSubsurfaceDistance = mIspc.mWalkMode != 0
+        ? (getBinding(mAttrKeys.mWalkDistanceMm) != nullptr || !isBlack(get(mAttrKeys.mWalkDistanceMm)))
+        : (mAttrKeys.mScatteringRadius.isValid() && mAttrKeys.mScatteringColor.isValid() &&
+           !isZero(get(mAttrKeys.mScatteringRadius)) && !isBlack(get(mAttrKeys.mScatteringColor)));
+
     if (mAttrKeys.mShowDiffuse.isValid() && get(mAttrKeys.mShowDiffuse)) {
         mIspc.mHints.mRequiresDiffuseParams =
              !mIspc.mHints.mTransmissionIsOne && !mIspc.mHints.mMetallicIsOne &&
-             mAttrKeys.mAlbedo.isValid() && !isBlack(get(mAttrKeys.mAlbedo));
+             mAttrKeys.mAlbedo.isValid() && (!isBlack(get(mAttrKeys.mAlbedo)) ||
+                 (mIspc.mWalkMode != 0 && hasSubsurfaceDistance));
 
         if (mAttrKeys.mFabricDiffuseScattering.isValid()) {
             mIspc.mHints.mRequiresDiffuseParams = mIspc.mHints.mRequiresDiffuseParams &&
@@ -787,8 +807,7 @@ DwaBase::update()
 
     mIspc.mHints.mRequiresSubsurfaceParams =
         (mIspc.mHints.mRequiresDiffuseParams || mIspc.mHints.mRequiresHairDiffuseParams) &&
-        mAttrKeys.mScatteringRadius.isValid() && mAttrKeys.mScatteringColor.isValid() &&
-        !isZero(get(mAttrKeys.mScatteringRadius)) && !isBlack(get(mAttrKeys.mScatteringColor));
+        hasSubsurfaceDistance;
 
     mIspc.mHints.mRequiresDiffuseTransmissionParams =
         mAttrKeys.mShowDiffuse.isValid() && get(mAttrKeys.mShowDiffuse) &&
@@ -1744,9 +1763,17 @@ DwaBase::resolveParameters(moonray::shading::TLState *tls,
     }
 
     if (mIspc.mHints.mRequiresSubsurfaceParams && state.isSubsurfaceAllowed()) {
-        asCpp(params.mScatteringRadius) =
-            clamp(evalColor(this, mAttrKeys.mScatteringColor, tls, state)) *
-            max(0.0f, evalFloat(this, mAttrKeys.mScatteringRadius, tls, state));
+        if (mIspc.mWalkMode != 0) {
+            asCpp(params.mWalkDistance) = evalColor(this, mAttrKeys.mWalkDistanceMm, tls, state);
+            params.mWalkMode = mIspc.mWalkMode;
+            params.mWalkAnisotropy = mIspc.mWalkAnisotropy;
+            params.mWalkExitIor = mIspc.mWalkExitIor;
+            params.mWalkExitRoughness = mIspc.mWalkExitRoughness;
+        } else {
+            asCpp(params.mScatteringRadius) =
+                clamp(evalColor(this, mAttrKeys.mScatteringColor, tls, state)) *
+                max(0.0f, evalFloat(this, mAttrKeys.mScatteringRadius, tls, state));
+        }
         params.mCreaseAttenuation = max(0.0f, mAttrKeys.mCreaseAttenuation.isValid() ?
                 get(mAttrKeys.mCreaseAttenuation) : 0.0f);
         params.mSubsurfaceTraceSet = (ispc::TraceSet *)get(mAttrKeys.mSubsurfaceTraceSet);
