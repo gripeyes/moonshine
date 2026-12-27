@@ -114,6 +114,7 @@ struct FilmCache
     film::Matrix matrix;
     film::Medium metal, glass;
     float conductor[198], dielectric[198];
+    std::unique_ptr<film::Interface> boundary;
     bool fixedMetal = false, fixedGlass = false;
 };
 
@@ -200,6 +201,17 @@ DwaBaseMaterial::update()
     cache.fixedGlass = (target == 1 || target == 2) && !getBinding(attrFilmThicknessNm);
     if (cache.fixedMetal) film::build(cache.metal, cache.matrix, cache.conductor);
     if (cache.fixedGlass) film::build(cache.glass, cache.matrix, cache.dielectric);
+    if (target >= 3 && target <= 5 && nm > 0 && !getBinding(attrFilmThicknessNm)) {
+        const auto key = target == 3 ? attrLayer1Ior : target == 4 ? attrLayer2Ior : attrLayer3Ior;
+        if (!getBinding(key)) {
+            cache.boundary = std::make_unique<film::Interface>();
+            auto& boundary = *cache.boundary;
+            boundary.medium = cache.glass;
+            for (double& n : boundary.medium.n) n = std::clamp(get(key),1.f,3.f);
+            boundary.matrix = cache.matrix;
+            film::build(boundary.medium, boundary.matrix, boundary.table);
+        }
+    }
 }
 
 // The scalar and vector paths share the same integration and uniform cache.
@@ -213,6 +225,9 @@ dwaFilmTable(intptr_t material, intptr_t arena, int metal, float nm, float ior,
     if (metal == 1 && cache->fixedMetal && cache->metal.thickness == nm) return reinterpret_cast<intptr_t>(cache->conductor);
     if (!metal && cache->fixedGlass && cache->glass.thickness == nm && cache->glass.n[0] == ior)
         return reinterpret_cast<intptr_t>(cache->dielectric);
+    if (metal == 2 && cache->boundary && cache->boundary->medium.n[0] == ior &&
+        cache->boundary->medium.thickness == nm)
+        return reinterpret_cast<intptr_t>(cache->boundary.get());
     film::Medium s = metal == 1 ? cache->metal : cache->glass;
     s.thickness = std::clamp(nm,0.f,2000.f);
     if (metal != 1) {

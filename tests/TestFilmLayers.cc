@@ -6,6 +6,31 @@
 
 int main()
 {
+    // Direct n,k must give the analytic normal-incidence power. Check
+    // stored averages against integration through the real lookup.
+    film::Medium conductor;
+    conductor.metal = 1;
+    for (int c=0;c<3;c++) {
+        conductor.n[c] = .25 + c;
+        conductor.k[c] = 3.5 - c;
+    }
+    for (double d : {0., 365., 2000.}) {
+        conductor.thickness = d;
+        float table[198];
+        film::build(conductor,{},table);
+        for (int c=0;c<3;c++) {
+            const double n = conductor.n[c], k = conductor.k[c];
+            if (!d) assert(std::abs(table[192+c]-((1-n)*(1-n)+k*k)/((1+n)*(1+n)+k*k))<1.e-6);
+            double sum = 0;
+            for (int j=0;j<32768;++j) {
+                const float mu = (j+.5f)/32768;
+                const double r = moonray::shading::evalFilmResponse(table,mu)[c];
+                assert(r>=0 && r<=1);
+                sum += 2*mu*r/32768;
+            }
+            assert(std::abs(sum-table[195+c])<1.e-6);
+        }
+    }
     film::Interface film;
     film.medium.index = 2.2;
     film.medium.thickness = 347;
