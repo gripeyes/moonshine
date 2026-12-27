@@ -49,7 +49,9 @@ TransformNormalMap::sample(const Map* self, moonray::shading::TLState* tls, cons
     Vec3f inputNormal = evalVec3f(me, attrInputNormal, tls, state);
     float inputNormalLength = length(inputNormal);
 
-    const ReferenceFrame frame(state.getN(), normalize(state.getdPds()));
+    float side;
+    const Vec3f tangent = state.getNormalMapTangent(side);
+    const ReferenceFrame frame(state.getN(), tangent);
 
     Vec3f outputNormal;
     if (me->get(attrTransform) == 0) { // tangent -> render
@@ -62,6 +64,7 @@ TransformNormalMap::sample(const Map* self, moonray::shading::TLState* tls, cons
         }
 
         // Transform to render space
+        inputNormal.y *= side;
         outputNormal = inputNormalLength * normalize(frame.localToGlobal(inputNormal));
 
     } else { // render -> tangent
@@ -71,6 +74,7 @@ TransformNormalMap::sample(const Map* self, moonray::shading::TLState* tls, cons
         // which is necessary for the Toksvig mapping technique which recalculates
         // the roughness value based on the length of the input normal in the Dwa materials.
         outputNormal = length(inputNormal) * normalize(frame.globalToLocal(inputNormal));
+        outputNormal.y *= side;
 
         // Encode the normals from [-1,1] to [0,1]
         outputNormal = (outputNormal * 0.5f) + Vec3f(0.5f);
