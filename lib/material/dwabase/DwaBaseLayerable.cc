@@ -391,7 +391,7 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
         if (params.mOuterSpecularRefractiveIndex > 1.f) {
             const moonray::shading::MirrorBRDF mirror(
                 asCpp(params.mOuterSpecularNormal), params.mOuterSpecularRefractiveIndex, nullptr);
-            builder.addMirrorBRDF(mirror, params.mOuterSpecular, ispc::BSDFBUILDER_ADDITIVE,
+            builder.addMirrorBRDF(mirror, params.mOuterSpecular, ispc::BSDFBUILDER_UNDER_PREVIOUS,
                                   labels.mOuterSpecular, specularLightSet);
         }
     } else if (!scene_rdl2::math::isZero(params.mOuterSpecular) && state.isEntering() == true) {
