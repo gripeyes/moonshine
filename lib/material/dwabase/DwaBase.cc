@@ -1448,6 +1448,7 @@ resolveOuterSpecularParams(const DwaBase* me,
         params.mOuterSpecular = saturate(evalFloat(me, keys.mOuterSpecular, tls, state));
         params.mOuterSpecularRefractiveIndex = max(sEpsilon, me->get(keys.mOuterSpecularRefractiveIndex));
         params.mOuterSpecularRoughness = saturate(evalFloat(me, keys.mOuterSpecularRoughness, tls, state));
+        params.mCoatReturns = keys.mOuterSpecularReturns.isValid() && me->get(keys.mOuterSpecularReturns);
         if (keys.mOuterSpecularRoughening.isValid() && me->get(keys.mOuterSpecularRoughening) &&
             state.isEntering()) {
             const float width = coatBlurWidth(params.mOuterSpecularRoughness,

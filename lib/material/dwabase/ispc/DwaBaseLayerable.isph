@@ -336,6 +336,7 @@ struct DwaBaseParameters
     float mNormalAADial;
     Vec3f mNormalVariance;  // slope variance uu, vv, uv lost to filtering
     bool mNormalFacets;
+    bool mCoatReturns;
     Color mEmission;
     uniform intptr_t mEvalSubsurfaceNormalFn;
 
@@ -728,6 +729,7 @@ DWABASELAYERABLE_printParameters(const varying DwaBaseParameters * uniform const
         DWABASE_EXTRACT(params->mNormalVariance.y),
         DWABASE_EXTRACT(params->mNormalVariance.z));
     print("mNormalFacets: %\n", DWABASE_EXTRACT(params->mNormalFacets));
+    print("mCoatReturns: %\n", DWABASE_EXTRACT(params->mCoatReturns));
     print("mEmission: % % %\n",
         DWABASE_EXTRACT(params->mEmission.r),
         DWABASE_EXTRACT(params->mEmission.g),

@@ -737,6 +737,7 @@ resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
         params->mOuterSpecular = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrOuterSpecular, me, tls, state, 0.0));
         params->mOuterSpecularRefractiveIndex = max(sEpsilon, GETFLOATATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRefractiveIndex, me, tls, state, 1.5));
         params->mOuterSpecularRoughness = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrOuterSpecularRoughness, me, tls, state, 0.0));
+        params->mCoatReturns = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularReturns, me, false);
         const uniform bool roughen =
             GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRoughening, me, false);
         if (roughen && isEntering(state)) {
