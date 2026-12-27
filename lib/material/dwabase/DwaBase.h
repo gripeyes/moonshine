@@ -348,6 +348,8 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mPreventLightCulling;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Int>     mNormalAAStrategy;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mNormalAADial;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Vec3f>   mNormalVariance;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mMicrofacetNormals;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mThinGeometry;
 
     // required

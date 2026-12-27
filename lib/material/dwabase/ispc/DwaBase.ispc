@@ -37,6 +37,7 @@ resolveNormalParams(const uniform DwaBase * uniform dwaBase,
                     const varying State &state,
                     varying DwaBaseParameters * uniform params)
 {
+    params->mNormalFacets = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrMicrofacetNormals, me, false);
     if (dwaBase->mNormalMap) {
         params->mNormalDial = EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrInputNormalDial, me, tls, state, 1.0f);
         if (dwaBase->mAttrFuncs.mGetAttrNormalAAStrategy) {
@@ -67,6 +68,15 @@ resolveNormalParams(const uniform DwaBase * uniform dwaBase,
                                          params->mNormalDial,
                                          &unadaptedN);
             params->mDiffuseNormal = unadaptedN;
+        }
+        if (params->mNormalFacets) {
+            // The facets shadow each other, so the normal needs no bending
+            params->mNormal = params->mDiffuseNormal;
+        }
+        if (params->mNormalAAStrategy == NORMAL_AA_STRATEGY_DIRECTIONAL) {
+            const float dial = params->mNormalDial * params->mNormalDial * max(params->mNormalAADial, 0.0f);
+            params->mNormalVariance =
+                EVALVEC3FATTR(dwaBase->mAttrFuncs.mEvalAttrNormalVariance, me, tls, state, Vec3f_ctor(0.0f)) * dial;
         }
 
         params->mEvalSubsurfaceNormalFn = dwaBase->mAttrFuncs.mEvalSubsurfaceNormal;
@@ -740,6 +750,7 @@ resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
         if (GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrUseOuterSpecularNormal, me, false)) {
             if (dwaBase->mOuterSpecularNormalMap) {
                 params->mOuterSpecularNormalDial = EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrOuterSpecularNormalDial, me, tls, state, 1.0f);
+                Vec3f unadaptedN;
                 params->mOuterSpecularNormal = evalNormal(me,
                                                           tls,
                                                           state,
@@ -747,7 +758,10 @@ resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
                                                           (SampleNormalPtr)dwaBase->mOuterSpecularSampleNormalFunc,
                                                           params->mOuterSpecularNormalDial,
                                                           &params->mOuterSpecularNormalLength,
-                                                          NULL); // unadapted normal
+                                                          &unadaptedN);
+                if (params->mNormalFacets) {
+                    params->mOuterSpecularNormal = unadaptedN;
+                }
             }
         }
 

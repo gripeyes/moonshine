@@ -1087,6 +1087,10 @@ void blendCommonParams(const ispc::BlendColorSpace colorSpace,
                                     params1.mNormalAADial,
                                     mask);
     }
+    asCpp(params.mNormalVariance) = lerp(asCpp(params0.mNormalVariance),
+                                         asCpp(params1.mNormalVariance),
+                                         mask);
+    params.mNormalFacets = mask < 0.5f ? params0.mNormalFacets : params1.mNormalFacets;
     asCpp(params.mEmission) = colorSpaceLerp(asCpp(params0.mEmission),
                                              asCpp(params1.mEmission),
                                              mask,

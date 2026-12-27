@@ -74,6 +74,8 @@ export uniform DwaBaseAttributeFuncs DwaSolidDielectricMaterial_collectAttribute
     fns.mEvalAttrInputNormalDial            = (uniform intptr_t) (void*) evalAttrInputNormalDial;
     fns.mGetAttrNormalAAStrategy            = (uniform intptr_t) (void*) getAttrNormalAAStrategy;
     fns.mGetAttrNormalAADial                = (uniform intptr_t) (void*) getAttrNormalAADial;
+    fns.mEvalAttrNormalVariance             = (uniform intptr_t) (void*) evalAttrNormalVariance;
+    fns.mGetAttrMicrofacetNormals           = (uniform intptr_t) (void*) getAttrMicrofacetNormals;
     fns.mGetAttrShowEmission                = (uniform intptr_t) (void*) getAttrShowEmission;
     fns.mEvalAttrEmission                   = (uniform intptr_t) (void*) evalAttrEmission;
     fns.mEvalAttrPresence                   = (uniform intptr_t) (void*) evalAttrPresence;

@@ -92,6 +92,13 @@ computeAnisoRoughness(const varying float roughness,
     return result;
 }
 
+// Bumps lost to filtering blur even a mirror
+inline varying bool
+hasNormalVariance(const varying DwaBaseParameters* uniform params)
+{
+    return params->mNormalVariance.x > 0.0f || params->mNormalVariance.y > 0.0f;
+}
+
 // Adds the metallic reflection for one roughness
 inline void
 addConductorLobe(varying BsdfBuilder& bsdfBuilder,
@@ -107,7 +114,7 @@ addConductorLobe(varying BsdfBuilder& bsdfBuilder,
 {
     const varying float roughnessClamped = max(roughness, minRoughness);
 
-    if (roughnessClamped < sEpsilon) {
+    if (roughnessClamped < sEpsilon && !hasNormalVariance(params)) {
         MirrorBRDF conductorBRDF;
         MirrorBRDF_init(conductorBRDF,
                         N,
@@ -198,7 +205,7 @@ addDielectricLobe(varying BsdfBuilder& bsdfBuilder,
         transmissionRoughnessClamped = max(transmissionRoughness, minRoughness);
     }
 
-    if (roughnessClamped < sEpsilon) {
+    if (roughnessClamped < sEpsilon && !hasNormalVariance(params)) {
         MirrorBSDF dielectricBSDF;
         MirrorBSDF_init(dielectricBSDF,
                         N,
@@ -848,6 +855,8 @@ DWABASE_createOpticalLobes(const uniform Material * uniform me,
         BsdfBuilder_setPreventLightCulling(bsdfBuilder, true);
     }
 
+    BsdfBuilder_setNormalFacets(bsdfBuilder, params->mNormalFacets);
+
     // Apply roughness clamping
     // FIXME: We should handle roughness clamping automatically
     // in the BsdfBuilder, rather than relying on the shader
@@ -1116,6 +1125,7 @@ DWABASE_createOpticalLobes(const uniform Material * uniform me,
         }
 
         // Metallic and dielectric specular reflection lobes
+        BsdfBuilder_setNormalVariance(bsdfBuilder, params->mNormalVariance);
 
         // Metallic specular reflection lobe
         const varying float metallicWeight = params->mSpecular * params->mMetallic;
@@ -1638,6 +1648,8 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     params->mNormalLength = 1.0f;
     params->mNormalAAStrategy = NORMAL_AA_STRATEGY_NONE;
     params->mNormalAADial = 1.0f;
+    params->mNormalVariance = Vec3f_ctor(0.0f, 0.0f, 0.0f);
+    params->mNormalFacets = false;
     params->mEmission = sBlack;
     params->mEvalSubsurfaceNormalFn = 0;
 

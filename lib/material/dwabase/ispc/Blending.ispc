@@ -1066,6 +1066,10 @@ void blendCommonParams(const uniform int colorSpace,
                                     params1.mNormalAADial,
                                     mask);
     }
+    params.mNormalVariance = lerp(params0.mNormalVariance,
+                                  params1.mNormalVariance,
+                                  mask);
+    params.mNormalFacets = mask < 0.5f ? params0.mNormalFacets : params1.mNormalFacets;
     params.mEmission = colorSpaceLerp(params0.mEmission,
                                       params1.mEmission,
                                       mask,

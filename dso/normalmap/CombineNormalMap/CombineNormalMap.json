@@ -37,6 +37,19 @@
             "flags": "FLAGS_BINDABLE",
             "comment": "Amount of normal map 2 to blend in",
             "group": "Normal"
+        },
+        "attrBlendMode": {
+            "name": "blend_mode",
+            "label": "blend mode",
+            "type": "Int",
+            "default": "0",
+            "flags": "FLAGS_ENUMERABLE",
+            "enum": {
+                "reoriented": "0",
+                "add slopes": "1"
+            },
+            "comment": "'reoriented' lays map 2 on the bumps of map 1. 'add slopes' adds the maps as if their heights were added, so their order does not matter, several can be chained, and the dials may exceed 1 to deepen a map or go below 0 to press it in.",
+            "group": "Normal"
         }
     }
 }

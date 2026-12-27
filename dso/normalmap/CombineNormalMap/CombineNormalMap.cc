@@ -112,6 +112,18 @@ conditionNormal(const Vec3f& inputNormal,
     return outputNormal;
 }
 
+/// Slope of a tangent space normal, as in Mikkelsen, "Surface Gradient-Based Bump
+/// Mapping Framework" (JCGT 2020). spread is Toksvig's measure of the bumps lost
+/// to filtering.
+Vec2f
+normalToSlope(const Vec3f& normal, float& spread)
+{
+    const float l = length(normal);
+    spread = l > 0.f ? max(1.f / l - 1.f, 0.f) : 0.f;
+    const float z = max(std::fabs(normal.z), max(std::fabs(normal.x), std::fabs(normal.y)) / 128.f);
+    return z > 0.f ? Vec2f(normal.x / z, normal.y / z) : Vec2f(0.f);
+}
+
 /// Combines two normal maps (usually a base map and a detail map)
 /// with minimal loss of detail by Reoriented Normal Mapping.
 /// See http://blog.selfshadow.com/publications/blending-in-detail/ for
@@ -142,6 +154,17 @@ CombineNormalMap::sampleNormal(const NormalMap* self,
     }
     const scene_rdl2::math::Vec3f statedPds = reversedNormals ? state.getdPds() * -1.0f : state.getdPds() * 1.0f;
     const ReferenceFrame refFrame(state.getN(), scene_rdl2::math::normalize(statedPds));
+
+    if (me->get(attrBlendMode) == ispc::BLEND_ADD_SLOPES) {
+        const float d1 = evalFloat(me, attrNormalMap1Dial, tls, state);
+        const float d2 = evalFloat(me, attrNormalMap2Dial, tls, state);
+        const Vec2f slope = normalToSlope(refFrame.globalToLocal(sample1), l1) * d1 +
+                            normalToSlope(refFrame.globalToLocal(sample2), l2) * d2;
+        // The length again tells Toksvig how much was lost
+        const float shorten = 1.f / (1.f + d1 * d1 * l1 + d2 * d2 * l2);
+        *sample = refFrame.localToGlobal(normalize(Vec3f(slope.x, slope.y, 1.f)) * shorten);
+        return;
+    }
 
     n1 = conditionNormal(sample1,
                          evalFloat(me, attrNormalMap1Dial, tls, state),

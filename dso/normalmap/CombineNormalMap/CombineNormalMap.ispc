@@ -7,6 +7,12 @@
 
 #include <moonray/rendering/shading/ispc/MapApi.isph>
 
+enum BlendMode {
+    BLEND_REORIENTED = 0,
+    BLEND_ADD_SLOPES = 1,
+};
+ISPC_UTIL_EXPORT_ENUM_TO_HEADER(BlendMode);
+
 struct CombineNormalMap
 {
     const uniform NormalMap * uniform mNormalMap1;
@@ -48,6 +54,19 @@ conditionNormal(const Vec3f& inputNormal,
     return outputNormal;
 }
 
+/// Slope of a tangent space normal, as in Mikkelsen, "Surface Gradient-Based Bump
+/// Mapping Framework" (JCGT 2020). spread is Toksvig's measure of the bumps lost
+/// to filtering.
+Vec2f
+normalToSlope(const Vec3f& normal, varying float& spread)
+{
+    const float l = length(normal);
+    spread = l > 0.f ? max(1.f / l - 1.f, 0.f) : 0.f;
+    const float z = max(abs(normal.z), max(abs(normal.x), abs(normal.y)) / 128.f);
+    const float inv = z > 0.f ? 1.f / z : 0.f;
+    return Vec2f_ctor(normal.x * inv, normal.y * inv);
+}
+
 /// Combines two normal maps (usually a base map and a detail map)
 /// with minimal loss of detail by Reoriented Normal Mapping.
 /// See http://blog.selfshadow.com/publications/blending-in-detail/ for
@@ -81,6 +100,16 @@ sampleNormal(const uniform NormalMap* uniform  me,
     }
     const Vec3f statedPds = reversedNormals ? state.mdPds * -1.0f : state.mdPds * 1.0f;
     const ReferenceFrame refFrame = ReferenceFrame_ctor(getN(state), normalize(statedPds));
+
+    if (getAttrBlendMode(me) == BLEND_ADD_SLOPES) {
+        const float d1 = evalAttrNormalMap1Dial(me, tls, state);
+        const float d2 = evalAttrNormalMap2Dial(me, tls, state);
+        const Vec2f slope = normalToSlope(globalToLocal(refFrame, sample1), l1) * d1 +
+                            normalToSlope(globalToLocal(refFrame, sample2), l2) * d2;
+        // The length again tells Toksvig how much was lost
+        const float shorten = 1.f / (1.f + d1 * d1 * l1 + d2 * d2 * l2);
+        return localToGlobal(refFrame, normalize(Vec3f_ctor(slope.x, slope.y, 1.f)) * shorten);
+    }
 
     n1 = conditionNormal(sample1,
                          evalAttrNormalMap1Dial(me, tls, state),
