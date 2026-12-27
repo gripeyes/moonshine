@@ -7,6 +7,13 @@
                     "lib/map/primvar/json/input_source.json"]
     },
     "attributes": {
+        "attrSourceColorSpace": {
+            "name": "source_color_space",
+            "label": "source color space",
+            "type": "String",
+            "default": "\"auto\"",
+            "comment": "Auto uses file rules. Linear is already in scene_linear. Raw preserves data."
+        },
         "attrNormalEncoding": {
             "name": "normal_encoding",
             "label": "normal encoding",

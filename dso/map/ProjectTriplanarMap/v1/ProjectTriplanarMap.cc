@@ -68,6 +68,7 @@ ProjectTriplanarMap::update()
 {
     projection::updateTriplanarMap(this,
                                    static_cast<ispc::TEXTURE_GammaMode>(get(attrGamma)),
+                                   get(attrSourceColorSpace),
                                    get(attrRandomSeed),
                                    get(attrRandomFlip),
                                    get(attrRandomOffset),
