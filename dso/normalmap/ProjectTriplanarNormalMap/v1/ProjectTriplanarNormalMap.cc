@@ -70,6 +70,7 @@ ProjectTriplanarNormalMap::update()
 {
     projection::updateTriplanarMap(this,
                                    ispc::TEXTURE_GAMMA_OFF,
+                                   get(attrSourceColorSpace),
                                    get(attrRandomSeed),
                                    get(attrRandomFlip),
                                    get(attrRandomOffset),

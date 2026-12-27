@@ -6,6 +6,13 @@
                     "lib/map/projection/json/projection.json"]
     },
     "attributes": {
+        "attrSourceColorSpace": {
+            "name": "source_color_space",
+            "label": "source color space",
+            "type": "String",
+            "default": "\"auto\"",
+            "comment": "Auto uses file rules. Linear is already in scene_linear. Raw preserves data."
+        },
         "attrUseReferenceSpace": {
             "name": "use_reference_space",
             "label": "use reference space",

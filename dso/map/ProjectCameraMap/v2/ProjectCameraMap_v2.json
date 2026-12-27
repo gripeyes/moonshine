@@ -2,6 +2,13 @@
     "name": "ProjectCameraMap_v2",
     "type": "Map",
     "attributes": {
+        "attrSourceColorSpace": {
+            "name": "source_color_space",
+            "label": "source color space",
+            "type": "String",
+            "default": "\"auto\"",
+            "comment": "Auto uses file rules. Linear is already in scene_linear. Raw preserves data."
+        },
         "attrProjector": {
             "name": "projector",
             "type": "SceneObject*",
