@@ -156,6 +156,8 @@ DwaBaseMaterial::update()
     }
 }
 
+#include "PhysicalLayers.h"
+
 void
 DwaBaseMaterial::shade(const Material* self,
                        moonray::shading::TLState *tls,
@@ -169,6 +171,31 @@ DwaBaseMaterial::shade(const Material* self,
     initColorCorrectParameters(params);
 
     me->resolveParameters(tls, state, me->get(attrCastsCaustics), params);
+    if (me->get(attrPhysicalLayers) && state.isEntering() && (me->get(attrCastsCaustics) || !state.isCausticPath())) {
+        LayerInput layers[3];
+        layers[0].mask = evalFloat(me, attrLayer1Mask, tls, state);
+        if (layers[0].mask > 0.f) {
+            layers[0].ior = evalFloat(me, attrLayer1Ior, tls, state);
+            layers[0].roughness = evalFloat(me, attrLayer1Roughness, tls, state);
+            layers[0].anisotropy = evalFloat(me, attrLayer1Anisotropy, tls, state);
+            layers[0].normal = evalVec3f(me, attrLayer1Normal, tls, state);
+        }
+        layers[1].mask = evalFloat(me, attrLayer2Mask, tls, state);
+        if (layers[1].mask > 0.f) {
+            layers[1].ior = evalFloat(me, attrLayer2Ior, tls, state);
+            layers[1].roughness = evalFloat(me, attrLayer2Roughness, tls, state);
+            layers[1].anisotropy = evalFloat(me, attrLayer2Anisotropy, tls, state);
+            layers[1].normal = evalVec3f(me, attrLayer2Normal, tls, state);
+        }
+        layers[2].mask = evalFloat(me, attrLayer3Mask, tls, state);
+        if (layers[2].mask > 0.f) {
+            layers[2].ior = evalFloat(me, attrLayer3Ior, tls, state);
+            layers[2].roughness = evalFloat(me, attrLayer3Roughness, tls, state);
+            layers[2].anisotropy = evalFloat(me, attrLayer3Anisotropy, tls, state);
+            layers[2].normal = evalVec3f(me, attrLayer3Normal, tls, state);
+        }
+        addPhysicalLayers(bsdfBuilder, state, params, layers, sLabels);
+    }
     params.mPolishedPigment = me->get(attrPolishedPigment) && !me->get(attrClearcoatDarkening);
     me->createLobes(me, tls, state, bsdfBuilder, params, dwabase->mUParams, sLabels);
 }

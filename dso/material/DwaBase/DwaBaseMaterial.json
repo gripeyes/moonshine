@@ -26,6 +26,194 @@
         ]
     },
     "attributes": {
+        "attrPhysicalLayers": {
+            "name": "physical_layers",
+            "label": "physical layers",
+            "comment": "Ordered layers over the material. Layer 1 is outside. Use regular clearcoat for the original single coat. Turn that coat off unless you want it below this stack. Swap whole groups including connections to reorder.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Physical layers"
+        },
+        "attrLayer1Mask": {
+            "name": "layer_1_mask",
+            "label": "coverage",
+            "comment": "Zero removes this slot, one covers the base.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Ior": {
+            "name": "layer_1_ior",
+            "label": "index of refraction",
+            "comment": "Absolute index, 1 to 3. Adjacent layers use their relative index.",
+            "type": "Float",
+            "default": "1.5f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Roughness": {
+            "name": "layer_1_roughness",
+            "label": "roughness",
+            "comment": "Zero for a polished interface, one for maximum blur.",
+            "type": "Float",
+            "default": "0.2f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Anisotropy": {
+            "name": "layer_1_anisotropy",
+            "label": "anisotropy",
+            "comment": "Stretch along the surface tangent or across it.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Normal": {
+            "name": "layer_1_normal",
+            "label": "normal",
+            "comment": "Shading-space normal. Zero inherits the shading normal.",
+            "type": "Vec3f",
+            "default": "Vec3f(0.0f)",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Mask": {
+            "name": "layer_2_mask",
+            "label": "coverage",
+            "comment": "Zero removes this slot, one covers the base.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Ior": {
+            "name": "layer_2_ior",
+            "label": "index of refraction",
+            "comment": "Absolute index, 1 to 3. Adjacent layers use their relative index.",
+            "type": "Float",
+            "default": "1.5f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Roughness": {
+            "name": "layer_2_roughness",
+            "label": "roughness",
+            "comment": "Zero for a polished interface, one for maximum blur.",
+            "type": "Float",
+            "default": "0.2f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Anisotropy": {
+            "name": "layer_2_anisotropy",
+            "label": "anisotropy",
+            "comment": "Stretch along the surface tangent or across it.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Normal": {
+            "name": "layer_2_normal",
+            "label": "normal",
+            "comment": "Shading-space normal. Zero inherits the shading normal.",
+            "type": "Vec3f",
+            "default": "Vec3f(0.0f)",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Mask": {
+            "name": "layer_3_mask",
+            "label": "coverage",
+            "comment": "Zero removes this slot, one covers the base.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Ior": {
+            "name": "layer_3_ior",
+            "label": "index of refraction",
+            "comment": "Absolute index, 1 to 3. Adjacent layers use their relative index.",
+            "type": "Float",
+            "default": "1.5f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Roughness": {
+            "name": "layer_3_roughness",
+            "label": "roughness",
+            "comment": "Zero for a polished interface, one for maximum blur.",
+            "type": "Float",
+            "default": "0.2f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Anisotropy": {
+            "name": "layer_3_anisotropy",
+            "label": "anisotropy",
+            "comment": "Stretch along the surface tangent or across it.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Normal": {
+            "name": "layer_3_normal",
+            "label": "normal",
+            "comment": "Shading-space normal. Zero inherits the shading normal.",
+            "type": "Vec3f",
+            "default": "Vec3f(0.0f)",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
         "attrPolishedPigment" : {
             "name": "polished_pigment",
             "label": "polished pigment",

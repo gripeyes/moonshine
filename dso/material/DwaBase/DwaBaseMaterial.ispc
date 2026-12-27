@@ -85,6 +85,9 @@ export uniform DwaBaseAttributeFuncs DwaBaseMaterial_collectAttributeFuncs()
     return fns;
 }
 
+extern "C" const void* uniform getLabelsDataPtr(const uniform Material* uniform);
+#include "PhysicalLayers.h"
+
 static void
 shade(const uniform Material *      uniform  me,
             uniform ShadingTLState *uniform  tls,
@@ -96,6 +99,31 @@ shade(const uniform Material *      uniform  me,
     varying DwaBaseParameters params;
     DWABASELAYERABLE_initColorCorrectParameters(&params);
     DWABASE_resolveParameters(me, tls, state, getAttrCastsCaustics(me), &params);
+    if (getAttrPhysicalLayers(me) && isEntering(state) && (getAttrCastsCaustics(me) || !isCausticPath(state))) {
+        LayerInput layers[3];
+        layers[0].mask = evalAttrLayer1Mask(me, tls, state);
+        if (layers[0].mask > 0.f) {
+            layers[0].ior = evalAttrLayer1Ior(me, tls, state);
+            layers[0].roughness = evalAttrLayer1Roughness(me, tls, state);
+            layers[0].anisotropy = evalAttrLayer1Anisotropy(me, tls, state);
+            layers[0].normal = evalAttrLayer1Normal(me, tls, state);
+        }
+        layers[1].mask = evalAttrLayer2Mask(me, tls, state);
+        if (layers[1].mask > 0.f) {
+            layers[1].ior = evalAttrLayer2Ior(me, tls, state);
+            layers[1].roughness = evalAttrLayer2Roughness(me, tls, state);
+            layers[1].anisotropy = evalAttrLayer2Anisotropy(me, tls, state);
+            layers[1].normal = evalAttrLayer2Normal(me, tls, state);
+        }
+        layers[2].mask = evalAttrLayer3Mask(me, tls, state);
+        if (layers[2].mask > 0.f) {
+            layers[2].ior = evalAttrLayer3Ior(me, tls, state);
+            layers[2].roughness = evalAttrLayer3Roughness(me, tls, state);
+            layers[2].anisotropy = evalAttrLayer3Anisotropy(me, tls, state);
+            layers[2].normal = evalAttrLayer3Normal(me, tls, state);
+        }
+        addPhysicalLayers(bsdfBuilder, state, params, layers, (const uniform DwaBaseLabels* uniform) getLabelsDataPtr(me));
+    }
     params.mPolishedPigment = getAttrPolishedPigment(me) && !getAttrClearcoatDarkening(me);
     DWABASE_createLobes(me, tls, state, bsdfBuilder, &params, &dwaBase->mUParams);
 }
