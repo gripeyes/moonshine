@@ -692,14 +692,15 @@ resolveFuzzParams(const uniform DwaBase * uniform dwaBase,
     }
 }
 
-// Belcour (2018), sec. 4.2, normal-incidence approximation in air.
-// A facet tilt rotates the refracted ray by (1 - 1/ior) times the tilt,
-// versus twice the tilt for reflection. Scale the slope (roughness^2)
-// before adding the two independent crossings in coatedRoughness.
+// Belcour (2018), equation 10, in air. A facet tilt rotates the refracted ray
+// by (1 - cosine / (ior * refracted cosine)) times the tilt, versus twice the
+// tilt for reflection, so the blur grows at grazing views. Scale the slope
+// (roughness^2) before adding the two independent crossings in coatedRoughness.
 inline varying float
-coatBlurWidth(const varying float roughness, const varying float ior)
+coatBlurWidth(const varying float roughness, const varying float ior, const varying float cosine)
 {
-    const varying float scale = 0.5f * abs(ior - 1.0f) / max(ior, sEpsilon);
+    const varying float refracted = sqrt(max(ior * ior - 1.0f + cosine * cosine, sEpsilon));
+    const varying float scale = 0.5f * abs(1.0f - cosine / refracted);
     return roughness * sqrt(min(scale, 1.0f));
 }
 
@@ -742,7 +743,8 @@ resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
             GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRoughening, me, false);
         if (roughen && isEntering(state)) {
             const varying float width = coatBlurWidth(params->mOuterSpecularRoughness,
-                                                      params->mOuterSpecularRefractiveIndex);
+                                                      params->mOuterSpecularRefractiveIndex,
+                                                      saturate(dot(getN(state), getWo(state))));
             params->mRoughness = coatedRoughness(params->mRoughness, params->mOuterSpecular, width);
             params->mSecondaryRoughness = coatedRoughness(params->mSecondaryRoughness,
                                                           params->mOuterSpecular, width);

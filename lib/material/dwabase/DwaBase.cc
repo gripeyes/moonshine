@@ -1402,14 +1402,15 @@ resolveFuzzParams(const DwaBase* me,
     }
 }
 
-// Belcour (2018), sec. 4.2, normal-incidence approximation in air.
-// A facet tilt rotates the refracted ray by (1 - 1/ior) times the tilt,
-// versus twice the tilt for reflection. Scale the slope (roughness^2)
-// before adding the two independent crossings in coatedRoughness.
+// Belcour (2018), equation 10, in air. A facet tilt rotates the refracted ray
+// by (1 - cosine / (ior * refracted cosine)) times the tilt, versus twice the
+// tilt for reflection, so the blur grows at grazing views. Scale the slope
+// (roughness^2) before adding the two independent crossings in coatedRoughness.
 finline float
-coatBlurWidth(const float roughness, const float ior)
+coatBlurWidth(const float roughness, const float ior, const float cosine)
 {
-    const float scale = 0.5f * scene_rdl2::math::abs(ior - 1.0f) / max(ior, sEpsilon);
+    const float refracted = scene_rdl2::math::sqrt(max(ior * ior - 1.0f + cosine * cosine, sEpsilon));
+    const float scale = 0.5f * scene_rdl2::math::abs(1.0f - cosine / refracted);
     return roughness * scene_rdl2::math::sqrt(min(scale, 1.0f));
 }
 
@@ -1452,7 +1453,8 @@ resolveOuterSpecularParams(const DwaBase* me,
         if (keys.mOuterSpecularRoughening.isValid() && me->get(keys.mOuterSpecularRoughening) &&
             state.isEntering()) {
             const float width = coatBlurWidth(params.mOuterSpecularRoughness,
-                                              params.mOuterSpecularRefractiveIndex);
+                                              params.mOuterSpecularRefractiveIndex,
+                                              saturate(dot(state.getN(), state.getWo())));
             params.mRoughness = coatedRoughness(params.mRoughness, params.mOuterSpecular, width);
             params.mSecondaryRoughness = coatedRoughness(params.mSecondaryRoughness,
                                                          params.mOuterSpecular, width);
