@@ -439,6 +439,7 @@ struct DwaBase
     uniform float mWalkAnisotropy;
     uniform float mWalkExitIor;
     uniform float mWalkExitRoughness;
+    uniform intptr_t mWalkInterior;
 
     uniform DwaBaseUniformParameters mUParams;
 

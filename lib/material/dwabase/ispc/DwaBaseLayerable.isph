@@ -318,6 +318,7 @@ struct DwaBaseParameters
     float mWalkAnisotropy;
     float mWalkExitIor;
     float mWalkExitRoughness;
+    intptr_t mWalkInterior;
     float mCreaseAttenuation;
     uniform bool mSSSResolveSelfIntersections;
     uniform TraceSet * uniform mSubsurfaceTraceSet;

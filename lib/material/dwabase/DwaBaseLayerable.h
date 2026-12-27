@@ -1216,6 +1216,7 @@ public:
         params.mWalkAnisotropy = 0.0f;
         params.mWalkExitIor = 1.0f;
         params.mWalkExitRoughness = 0.0f;
+        params.mWalkInterior = 0;
         params.mCreaseAttenuation = 0.0f;
 
         scene_rdl2::math::asCpp(params.mDiffuseTransmission) = scene_rdl2::math::sBlack;

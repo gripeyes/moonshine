@@ -1360,6 +1360,7 @@ DWABASE_createOpticalLobes(const uniform Material * uniform me,
                 rwSubsurface.mAnisotropy = params->mWalkAnisotropy;
                 rwSubsurface.mExitIor = params->mWalkExitIor;
                 rwSubsurface.mExitRoughness = params->mWalkExitRoughness;
+                rwSubsurface.mWalkInterior = params->mWalkInterior;
 
                 BsdfBuilder_addRandomWalkSubsurface(bsdfBuilder, rwSubsurface,
                         params->mFabricAttenuation,
@@ -1635,6 +1636,7 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     params->mWalkAnisotropy = 0.0f;
     params->mWalkExitIor = 1.0f;
     params->mWalkExitRoughness = 0.0f;
+    params->mWalkInterior = 0;
     params->mCreaseAttenuation = 0.0f;
 
     params->mDiffuseTransmission = sBlack;
