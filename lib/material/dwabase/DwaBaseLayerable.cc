@@ -610,7 +610,12 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
     }
 
     // Diffuse Lobes
-    const bool zeroScatterRadius = scene_rdl2::math::isBlack(scene_rdl2::math::asCpp(params.mScatteringRadius));
+    const ispc::SubsurfaceType bssrdfType = static_cast<ispc::SubsurfaceType>(uParams.mSubsurface);
+    const bool customWalk = bssrdfType == ispc::SUBSURFACE_RANDOM_WALK && params.mWalkMode != 0;
+    const auto& scatterDistance = customWalk
+        ? scene_rdl2::math::asCpp(params.mWalkDistance)
+        : scene_rdl2::math::asCpp(params.mScatteringRadius);
+    const bool zeroScatterRadius = scene_rdl2::math::isBlack(scatterDistance);
     const scene_rdl2::math::Color diffuseTransmissionAttenuation = getDiffuseTransmissionAttenuation(params);
     const scene_rdl2::math::Color reflectionAlbedo = scene_rdl2::math::asCpp(params.mAlbedo) * diffuseTransmissionAttenuation;
     const bool blackAlbedo = scene_rdl2::math::isBlack(reflectionAlbedo);
@@ -651,7 +656,9 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
 
     // Oren-Nayar and Subsurface Scattering Diffuse
     builder.startAdjacentComponents();
-    if (!blackAlbedo) {
+    // A black medium absorbs on collision, but thin shells still transmit
+    // unscattered rays. Reserve the adjacent transmission share on all paths.
+    if (!blackAlbedo || (customWalk && !zeroScatterRadius)) {
         if (zeroScatterRadius) {
             // shading normal in most cases will be N,
             // but when blending toon materials it may be intentionally out of surface hemisphere
@@ -678,7 +685,6 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                                        labels.mDiffuse,
                                        diffuseLightSet);
         } else {
-            const ispc::SubsurfaceType bssrdfType = static_cast<ispc::SubsurfaceType>(uParams.mSubsurface);
             if (bssrdfType == ispc::SUBSURFACE_NORMALIZED_DIFFUSION) {
                 const moonray::shading::NormalizedDiffusion diffuseRefl(
                         scene_rdl2::math::asCpp(params.mDiffuseNormal),
@@ -710,16 +716,19 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                                            diffuseLightSet);
 
             } else if (bssrdfType == ispc::SUBSURFACE_RANDOM_WALK) {
-                const moonray::shading::RandomWalkSubsurface rwSubsurface(
+                moonray::shading::RandomWalkSubsurface rwSubsurface(
                         scene_rdl2::math::asCpp(params.mDiffuseNormal),
-                        reflectionAlbedo,
-                        scene_rdl2::math::asCpp(params.mScatteringRadius),
+                        customWalk ? scene_rdl2::math::asCpp(params.mAlbedo) : reflectionAlbedo,
+                        scatterDistance,
                         params.mCreaseAttenuation,
                         params.mSSSResolveSelfIntersections,
                         dwaBaseLayerable,
                         reinterpret_cast<const scene_rdl2::rdl2::TraceSet *>(params.mSubsurfaceTraceSet),
                         reinterpret_cast<scene_rdl2::rdl2::EvalNormalFunc>(params.mEvalSubsurfaceNormalFn)
                         );
+                rwSubsurface.setWalkScale(diffuseTransmissionAttenuation);
+                rwSubsurface.setWalkControls(params.mWalkMode, params.mWalkAnisotropy,
+                                             params.mWalkExitIor, params.mWalkExitRoughness);
 
                 builder.addRandomWalkSubsurface(rwSubsurface,
                                                 params.mFabricAttenuation,

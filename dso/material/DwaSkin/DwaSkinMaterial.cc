@@ -62,6 +62,11 @@ collectAttributeKeys()
     keys.mSubsurface                    = attrSubsurface;
     keys.mScatteringColor               = attrScatteringColor;
     keys.mScatteringRadius              = attrScatteringRadius;
+    keys.mWalkInput                   = attrWalkInput;
+    keys.mWalkDistanceMm              = attrWalkDistanceMm;
+    keys.mWalkAnisotropy              = attrWalkAnisotropy;
+    keys.mWalkExitIor                 = attrWalkExitIor;
+    keys.mWalkExitRoughness           = attrWalkExitRoughness;
     keys.mCreaseAttenuation             = attrCreaseAttenuation;
     keys.mSubsurfaceTraceSet            = attrSubsurfaceTraceSet;
     keys.mEnableSubsurfaceInputNormal   = attrEnableSubsurfaceInputNormal;

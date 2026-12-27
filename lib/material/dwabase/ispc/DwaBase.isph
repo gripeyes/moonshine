@@ -290,6 +290,7 @@ struct DwaBaseAttributeFuncs
     uniform intptr_t mGetAttrSubsurface;
     uniform intptr_t mEvalAttrScatteringColor;
     uniform intptr_t mEvalAttrScatteringRadius;
+    uniform intptr_t mEvalAttrWalkDistanceMm;
     uniform intptr_t mEvalAttrCreaseAttenuation;
     uniform intptr_t mGetAttrSSSResolveSelfIntersections;
     uniform intptr_t mGetEnableSubsurfaceInputNormal;
@@ -427,6 +428,10 @@ struct DwaBase
     DwaBaseAttributeFuncs mAttrFuncs;
     Model mModel;
     uniform TraceSet * uniform mSubsurfaceTraceSet;
+    uniform int mWalkMode;
+    uniform float mWalkAnisotropy;
+    uniform float mWalkExitIor;
+    uniform float mWalkExitRoughness;
 
     uniform DwaBaseUniformParameters mUParams;
 
@@ -609,6 +614,7 @@ DWABASE_initDwaBaseAttributeFuncs(uniform DwaBaseAttributeFuncs &fns)
     fns.mGetAttrSubsurface                      = 0;
     fns.mEvalAttrScatteringColor                = 0;
     fns.mEvalAttrScatteringRadius               = 0;
+    fns.mEvalAttrWalkDistanceMm                 = 0;
     fns.mEvalAttrCreaseAttenuation              = 0;
     fns.mGetEnableSubsurfaceInputNormal         = 0;
     fns.mGetAttrSSSResolveSelfIntersections     = 0;

@@ -1044,11 +1044,20 @@ DWABASE_resolveParameters(DWABASELAYERABLE_RESOLVE_PARAMS_FUNC_ARGS)
 
     if ((dwaBase->mHints.mRequiresSubsurfaceParams || dwaBase->mHints.mRequiresHairDiffuseParams)
         && isSubsurfaceAllowed(state)) {
-        params->mScatteringRadius =
-            clamp(EVALCOLORATTR(dwaBase->mAttrFuncs.mEvalAttrScatteringColor, me, tls, state, Color_ctor(0.0f)),
-                  0.0f, 1.0f) *
-            max(0.0f,
-                EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrScatteringRadius, me, tls, state, 0.0f));
+        if (dwaBase->mWalkMode != 0) {
+            params->mWalkDistance =
+                EVALCOLORATTR(dwaBase->mAttrFuncs.mEvalAttrWalkDistanceMm, me, tls, state, Color_ctor(0.0f));
+            params->mWalkMode = dwaBase->mWalkMode;
+            params->mWalkAnisotropy = dwaBase->mWalkAnisotropy;
+            params->mWalkExitIor = dwaBase->mWalkExitIor;
+            params->mWalkExitRoughness = dwaBase->mWalkExitRoughness;
+        } else {
+            params->mScatteringRadius =
+                clamp(EVALCOLORATTR(dwaBase->mAttrFuncs.mEvalAttrScatteringColor, me, tls, state, Color_ctor(0.0f)),
+                      0.0f, 1.0f) *
+                max(0.0f,
+                    EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrScatteringRadius, me, tls, state, 0.0f));
+        }
         params->mCreaseAttenuation =
             max(0.0f,
                 EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrCreaseAttenuation, me, tls, state, 0.0f));

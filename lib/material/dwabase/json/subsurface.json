@@ -16,6 +16,67 @@
                 "show_diffuse": "true"
             }            
         },
+        "attrWalkInput": {
+            "name": "walk_input",
+            "label": "random walk input",
+            "type": "Int",
+            "flags": "FLAGS_ENUMERABLE",
+            "enum": {
+                "legacy": "0",
+                "artist distance": "1",
+                "physical mean free path": "2"
+            },
+            "default": "0",
+            "comment": "Artist distance uses diffuse color as apparent albedo. Physical mean free path uses diffuse color as single-scatter albedo.",
+            "group": "Diffuse",
+            "enable if": {
+                "show_diffuse": "true",
+                "bssrdf": "random walk"
+            }
+        },
+        "attrWalkDistanceMm": {
+            "name": "walk_distance_mm",
+            "label": "random walk distance (mm)",
+            "type": "Rgb",
+            "default": "Rgb(1.0f, 1.0f, 1.0f)",
+            "flags": "FLAGS_BINDABLE",
+            "comment": "RGB scattering distances in millimeters, interpreted according to random walk input.",
+            "group": "Diffuse",
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+        },
+        "attrWalkAnisotropy": {
+            "name": "walk_anisotropy",
+            "label": "random walk anisotropy",
+            "type": "Float",
+            "default": "0.0f",
+            "min": "-0.5f",
+            "max": "0.8f",
+            "comment": "Scattering direction bias. Positive values favor forward scattering.",
+            "group": "Diffuse",
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+        },
+        "attrWalkExitIor": {
+            "name": "walk_exit_ior",
+            "label": "random walk exit IOR",
+            "type": "Float",
+            "default": "1.0f",
+            "min": "1.0f",
+            "max": "2.5f",
+            "comment": "Relative index of refraction at the random walk exit boundary.",
+            "group": "Diffuse",
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+        },
+        "attrWalkExitRoughness": {
+            "name": "walk_exit_roughness",
+            "label": "random walk exit roughness",
+            "type": "Float",
+            "default": "0.0f",
+            "min": "0.0f",
+            "max": "1.0f",
+            "comment": "Roughness of the random walk exit boundary.",
+            "group": "Diffuse",
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+        },
         "attrScatteringColor" : {
             "name": "scattering_color",
             "label": "scattering color",
