@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <complex>
+
+// Belcour and Barla (2017), sections 3-4. Integrate both polarized Airy
+// powers before RGB reconstruction. Quadrature retains spectral dispersion
+// and the complex reflection phase without a constant-IOR Fourier fit.
+namespace film {
+using Complex = std::complex<double>;
+struct Medium {
+    int metal = 0; // 0 dielectric, 1 direct RGB, 2..6 measured
+    double n[3] = {1.5,1.5,1.5}, k[3] = {};
+    double thickness = 0, index = 1.5, incident = 1;
+};
+struct Matrix {
+    double m[3][3] = {{1,0,0},{0,1,0},{0,0,1}};
+};
+
+inline double power(double mu, double nm, const Medium& s, Complex n)
+{
+    const double a = s.incident, b = s.index;
+    const double q = a*a*(1-mu*mu);
+    const Complex z = std::sqrt(n*n-q);
+    if ((s.thickness == 0 || a == b) && n == Complex(a)) return 0;
+    if (mu <= 0) return 1;
+    const double x = a*mu;
+    const Complex y = std::sqrt(Complex(b*b-q));
+    if (s.thickness == 0 || std::abs(y) < 1.e-10) {
+        const Complex p = x*n*n, t = a*a*z;
+        return .5*(std::norm((x-z)/(x+z)) + std::norm((p-t)/(p+t)));
+    }
+    const Complex phase = std::exp(Complex(0,12.566370614359172*s.thickness/nm)*y);
+    auto airy = [&](Complex r, Complex f) {
+        const Complex v = f*phase;
+        return std::norm((r+v)/(1.+r*v));
+    };
+    const double rs = airy((x-y)/(x+y),(y-z)/(y+z));
+    const double rp = airy((b*b*x-a*a*y)/(b*b*x+a*a*y),(n*n*y-b*b*z)/(n*n*y+b*b*z));
+    return .5*(rs+rp);
+}
+
+inline void build(const Medium& s, const Matrix& matrix, float* table)
+{
+    static constexpr double data[][14] = {
+#include "FilmData.inc"
+    };
+    constexpr double xyz[3][3] = {{3.2404542,-1.5371385,-.4985314},
+        {-.969266,1.8760108,.041556},{.0556434,-.2040259,1.0572252}};
+    double weight[81][3], white[3] = {};
+    for (int j=0;j<81;++j) for (int c=0;c<3;++c) {
+        double w = 0;
+        for (int r=0;r<3;++r) for (int i=0;i<3;++i)
+            w += matrix.m[c][r]*xyz[r][i]*data[j][1+i];
+        weight[j][c] = w;
+        white[c] += w;
+    }
+    std::fill_n(table+195,3,0.f);
+    for (int i=0;i<=64;++i) {
+        const double mu = i/64.;
+        double sum[3] = {};
+        if (s.metal < 2 && s.thickness == 0) {
+            for (int c=0;c<3;++c)
+                sum[c] = white[c]*power(mu,550,s,{s.n[c],s.k[c]});
+        } else for (int j=0;j<81;++j) {
+            const double *d = data[j];
+            if (s.metal == 1) {
+                for (int c=0;c<3;++c)
+                    sum[c] += weight[j][c]*power(mu,d[0],s,{s.n[c],s.k[c]});
+            } else {
+                const int t = 2*s.metal;
+                const Complex n = s.metal ? Complex(d[t],d[t+1]) : Complex(s.n[0]);
+                const double r = power(mu,d[0],s,n);
+                for (int c=0;c<3;++c) sum[c] += weight[j][c]*r;
+            }
+        }
+        for (int c=0;c<3;++c) {
+            const double r = sum[c]/white[c];
+            table[3*i+c] = float(std::isfinite(r) ? std::clamp(r,0.,1.) : 1.);
+            if (i) {
+                // Integrate 2 mu F(mu) exactly for the linear interpolant.
+                table[195+c] += ((3*i-2)*table[3*i-3+c]+(3*i-1)*table[3*i+c])/(3.f*64*64);
+            }
+        }
+    }
+}
+}
