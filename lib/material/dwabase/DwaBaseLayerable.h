@@ -1196,6 +1196,7 @@ public:
         scene_rdl2::math::asCpp(params.mAlbedo) = scene_rdl2::math::sBlack;
         params.mDiffuseRoughness = 0.0f;
         params.mUseEon = false;
+        params.mPolishedPigment = false;
         scene_rdl2::math::asCpp(params.mScatteringRadius) = scene_rdl2::math::sBlack;
         scene_rdl2::math::asCpp(params.mWalkDistance) = scene_rdl2::math::sBlack;
         params.mWalkMode = 0;

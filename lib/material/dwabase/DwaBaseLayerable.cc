@@ -10,6 +10,7 @@
 
 #include <moonray/common/mcrt_macros/moonray_static_check.h>
 #include <moonray/common/mcrt_util/Atomic.h>
+#include <moonray/rendering/shading/bsdf/PigmentCoat.h>
 #include <moonray/rendering/shading/ColorCorrect.h>
 #include <moonray/rendering/shading/MaterialApi.h>
 #include <scene_rdl2/common/math/ReferenceFrame.h>
@@ -362,8 +363,38 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                                                              ispc::IRIDESCENCE_PRIMARY_SPECULAR ?
                                                              iridescence : nullptr;
 
-    // Outer specular reflection/clearcoat (ignored when exiting)
-    if (!scene_rdl2::math::isZero(params.mOuterSpecular) && state.isEntering() == true) {
+    // Only an isolated smooth pair has a direction-independent return
+    // after each base hit. All other stacks retain their usual attenuation.
+    using namespace scene_rdl2::math;
+    bool pigment = false;
+    if (params.mPolishedPigment && uParams.mOuterSpecularUseBending && !uParams.mThinGeometry &&
+        !uParams.mPreventLightCulling && state.isEntering() && state.getMediumIor() == 1.f &&
+        params.mOuterSpecular > 0.f && params.mDiffuseRoughness == 0.f &&
+        params.mSpecular == 0.f && params.mTransmission == 0.f && params.mFuzz == 0.f &&
+        params.mFabricSpecular == 0.f && params.mGlitterVaryingParameters.mGlitterMask == 0.f &&
+        params.mIridescenceParameters.mIridescence == 0.f && params.mWalkMode == 0 &&
+        isBlack(asCpp(params.mScatteringRadius)) && isBlack(asCpp(params.mDiffuseTransmission))) {
+        const Vec3f coatN = asCpp(params.mOuterSpecularNormal);
+        const float width = computeMicrofacetRoughness(
+            params.mOuterSpecularRoughness, static_cast<ispc::NormalAAStrategyType>(params.mNormalAAStrategy),
+            params.mOuterSpecularNormalLength, params.mNormalAADial, params.mOuterSpecularNormalDial);
+        const Vec3f diffuseDelta = coatN - asCpp(params.mDiffuseNormal);
+        const Vec3f adaptedDelta = coatN - state.adaptNormal(coatN);
+        pigment = moonray::shading::supportsPigmentCoat(
+            params.mOuterSpecularRefractiveIndex, dot(coatN, state.getWo()), max(width, minRoughness),
+            dot(diffuseDelta, diffuseDelta), dot(adaptedDelta, adaptedDelta));
+    }
+
+    // The diffuse term already includes both Fresnel crossings. Adding
+    // the delta must not stage another attenuator in the builder.
+    if (pigment) {
+        if (params.mOuterSpecularRefractiveIndex > 1.f) {
+            const moonray::shading::MirrorBRDF mirror(
+                asCpp(params.mOuterSpecularNormal), params.mOuterSpecularRefractiveIndex, nullptr);
+            builder.addMirrorBRDF(mirror, params.mOuterSpecular, ispc::BSDFBUILDER_ADDITIVE,
+                                  labels.mOuterSpecular, specularLightSet);
+        }
+    } else if (!scene_rdl2::math::isZero(params.mOuterSpecular) && state.isEntering() == true) {
         addOuterSpecularLobes(builder, params, uParams, labels, minRoughness, outerIridescence, specularLightSet);
     }
 
@@ -678,6 +709,10 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                                                                 flatness,
                                                                 params.mToonDiffuseParams.mFlatnessFalloff);
             diffuseRefl.setUseEon(params.mUseEon);
+            if (pigment) {
+                diffuseRefl.setPigmentCoat(params.mOuterSpecularRefractiveIndex, params.mOuterSpecular,
+                                           params.mOuterSpecularThickness, asCpp(params.mOuterSpecularAttenuationColor));
+            }
 
             builder.addFlatDiffuseBRDF(diffuseRefl,
                                        params.mFabricAttenuation,

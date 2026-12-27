@@ -96,6 +96,7 @@ shade(const uniform Material *      uniform  me,
     varying DwaBaseParameters params;
     DWABASELAYERABLE_initColorCorrectParameters(&params);
     DWABASE_resolveParameters(me, tls, state, getAttrCastsCaustics(me), &params);
+    params.mPolishedPigment = getAttrPolishedPigment(me) && !getAttrClearcoatDarkening(me);
     DWABASE_createLobes(me, tls, state, bsdfBuilder, &params, &dwaBase->mUParams);
 }
 DEFINE_MATERIAL_SHADER(DwaBaseMaterial, shade)

@@ -306,6 +306,7 @@ struct DwaBaseParameters
     // diffuse params
     Color mAlbedo;
     bool mUseEon;
+    bool mPolishedPigment;
     float mDiffuseRoughness;
     Color mScatteringRadius;
     Color mWalkDistance;

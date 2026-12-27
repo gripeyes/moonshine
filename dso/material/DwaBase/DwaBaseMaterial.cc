@@ -169,6 +169,7 @@ DwaBaseMaterial::shade(const Material* self,
     initColorCorrectParameters(params);
 
     me->resolveParameters(tls, state, me->get(attrCastsCaustics), params);
+    params.mPolishedPigment = me->get(attrPolishedPigment) && !me->get(attrClearcoatDarkening);
     me->createLobes(me, tls, state, bsdfBuilder, params, dwabase->mUParams, sLabels);
 }
 
