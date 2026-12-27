@@ -1357,6 +1357,7 @@ resolveFuzzParams(const DwaBase* me,
                                                tls,
                                                state);
 
+        params.mUseLtcSheen = me->get(keys.mUseLtcSheen);
         params.mFuzzUseAbsorbingFibers = me->get(keys.mFuzzUseAbsorbingFibers);
     }
 }
@@ -1738,6 +1739,7 @@ DwaBase::resolveParameters(moonray::shading::TLState *tls,
     }
 
     if (mIspc.mHints.mRequiresDiffuseParams || mIspc.mHints.mRequiresToonDiffuseParams) {
+        params.mUseEon = mAttrKeys.mUseEon.isValid() && get(mAttrKeys.mUseEon);
         params.mDiffuseRoughness = saturate(evalFloat(this, mAttrKeys.mDiffuseRoughness, tls, state));
     }
 

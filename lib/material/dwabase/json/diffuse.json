@@ -24,10 +24,19 @@
                 "show_diffuse": "true"
             }
         },
+        "attrUseEon": {
+            "name": "use_eon",
+            "label": "EON diffuse",
+            "comment": "Preserve diffuse energy on rough chalk and clay. At zero roughness both models are Lambertian.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Diffuse",
+            "enable if": { "show_diffuse": "true" }
+        },
         "attrDiffuseRoughness": {
             "name": "diffuse_roughness",
             "label": "diffuse roughness",
-            "comment": "Roughness of the diffuse shading.  If the value is zero a Lambertian model is used.  If it's above zero the Oren Nayar model is used.   Not compatible with subsurface scattering.",
+            "comment": "Roughness of the diffuse shading.  If the value is zero a Lambertian model is used.  Above zero the default is Oren-Nayar.   Not compatible with subsurface scattering.",
             "type": "Float",
             "default": "0.0f",
             "flags": "FLAGS_BINDABLE",

@@ -22,6 +22,7 @@ export uniform DwaBaseAttributeFuncs DwaMetalMaterial_collectAttributeFuncs()
     fns.mEvalAttrFuzz                       = (uniform intptr_t) (void*) evalAttrFuzz;
     fns.mEvalAttrFuzzRoughness              = (uniform intptr_t) (void*) evalAttrFuzzRoughness;
     fns.mEvalAttrFuzzAlbedo                 = (uniform intptr_t) (void*) evalAttrFuzzAlbedo;
+    fns.mGetAttrUseLtcSheen      = (uniform intptr_t) (void*) getAttrUseLtcSheen;
     fns.mGetAttrFuzzUseAbsorbingFibers      = (uniform intptr_t) (void*) getAttrFuzzUseAbsorbingFibers;
     fns.mEvalAttrFuzzNormalDial             = (uniform intptr_t) (void*) evalAttrFuzzNormalDial;
 

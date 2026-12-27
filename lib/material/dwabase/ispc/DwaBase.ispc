@@ -674,6 +674,7 @@ resolveFuzzParams(const uniform DwaBase * uniform dwaBase,
             params->mFuzzNormal = state.mN;
         }
 
+        params->mUseLtcSheen = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrUseLtcSheen, me, false);
         params->mFuzzUseAbsorbingFibers = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrFuzzUseAbsorbingFibers, me, false);
     }
 }
@@ -1036,6 +1037,7 @@ DWABASE_resolveParameters(DWABASELAYERABLE_RESOLVE_PARAMS_FUNC_ARGS)
     }
 
     if (dwaBase->mHints.mRequiresDiffuseParams || dwaBase->mHints.mRequiresToonDiffuseParams) {
+        params->mUseEon = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrUseEon, me, false);
         params->mDiffuseRoughness =
             saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrDiffuseRoughness, me, tls, state, 0.0f));
     }

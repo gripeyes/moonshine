@@ -102,17 +102,20 @@ void blendFuzzParams(const ispc::BlendColorSpace colorSpace,
             asCpp(params.mFuzzNormal) = safeNormalize(lerp(asCpp(params0.mFuzzNormal),
                                                            asCpp(params1.mFuzzNormal),
                                                            mask));
+            params.mUseLtcSheen = mask < 0.5f ? params0.mUseLtcSheen : params1.mUseLtcSheen;
             params.mFuzzUseAbsorbingFibers = (params0.mFuzzUseAbsorbingFibers ||
                                               params1.mFuzzUseAbsorbingFibers);
         } else if (!isZero(params1.mFuzz)) {
             params.mFuzzRoughness = params1.mFuzzRoughness;
             asCpp(params.mFuzzNormal) = asCpp(params1.mFuzzNormal);
             asCpp(params.mFuzzAlbedo) = asCpp(params1.mFuzzAlbedo);
+            params.mUseLtcSheen = params1.mUseLtcSheen;
             params.mFuzzUseAbsorbingFibers = params1.mFuzzUseAbsorbingFibers;
         } else { // params0.mFuzz != 0.0f
             params.mFuzzRoughness = params0.mFuzzRoughness;
             asCpp(params.mFuzzNormal) = asCpp(params0.mFuzzNormal);
             asCpp(params.mFuzzAlbedo) = asCpp(params0.mFuzzAlbedo);
+            params.mUseLtcSheen = params0.mUseLtcSheen;
             params.mFuzzUseAbsorbingFibers = params0.mFuzzUseAbsorbingFibers;
         }
     }
@@ -976,6 +979,7 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
                                              params1.mCreaseAttenuation,
                                              mask);
             params.mDiffuseTransmissionBlendingBehavior = params1.mDiffuseTransmissionBlendingBehavior;
+            params.mUseEon = mask < 0.5f ? params0.mUseEon : params1.mUseEon;
             params.mDiffuseRoughness = lerp(params0.mDiffuseRoughness,
                                             params1.mDiffuseRoughness,
                                             mask);
@@ -984,12 +988,14 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
             asCpp(params.mScatteringRadius) = asCpp(params1.mScatteringRadius);
             params.mCreaseAttenuation = params1.mCreaseAttenuation;
             params.mDiffuseTransmissionBlendingBehavior = params1.mDiffuseTransmissionBlendingBehavior;
+            params.mUseEon = params1.mUseEon;
             params.mDiffuseRoughness = params1.mDiffuseRoughness;
         } else {
             // only mtl0 has diffuse
             asCpp(params.mScatteringRadius) = asCpp(params0.mScatteringRadius);
             params.mCreaseAttenuation = params0.mCreaseAttenuation;
             params.mDiffuseTransmissionBlendingBehavior = params0.mDiffuseTransmissionBlendingBehavior;
+            params.mUseEon = params0.mUseEon;
             params.mDiffuseRoughness = params0.mDiffuseRoughness;
         }
     }

@@ -936,7 +936,7 @@ public:
                         labels.mOuterSpecular,
                         lightSet);
             } else { // microfacet
-                const moonray::shading::MicrofacetIsotropicBRDF reflection(
+                moonray::shading::MicrofacetIsotropicBRDF reflection(
                         scene_rdl2::math::asCpp(params.mOuterSpecularNormal),
                         params.mOuterSpecularRefractiveIndex,
                         roughness,
@@ -944,6 +944,7 @@ public:
                         ispc::MICROFACET_GEOMETRIC_SMITH,
                         iridescence);
 
+                reflection.useDirectionalAlbedo(params.mUseEon);
                 builder.addMicrofacetIsotropicBRDF(reflection,
                                                    params.mOuterSpecular,
                                                    ispc::BSDFBUILDER_PHYSICAL,
@@ -1141,6 +1142,7 @@ public:
         params.mFuzzRoughness = 0.0f;
         scene_rdl2::math::asCpp(params.mFuzzAlbedo) = scene_rdl2::math::sWhite;
         params.mFuzzUseAbsorbingFibers = false;
+        params.mUseLtcSheen = false;
         scene_rdl2::math::asCpp(params.mFuzzNormal) = scene_rdl2::math::Vec3f(0.0f, 0.0f, 0.0f);
 
         // OuterSpecular params
@@ -1193,6 +1195,7 @@ public:
         // diffuse params
         scene_rdl2::math::asCpp(params.mAlbedo) = scene_rdl2::math::sBlack;
         params.mDiffuseRoughness = 0.0f;
+        params.mUseEon = false;
         scene_rdl2::math::asCpp(params.mScatteringRadius) = scene_rdl2::math::sBlack;
         params.mCreaseAttenuation = 0.0f;
 
