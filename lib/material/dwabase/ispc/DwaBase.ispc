@@ -683,9 +683,8 @@ resolveFuzzParams(const uniform DwaBase * uniform dwaBase,
 // versus twice the tilt for reflection. Scale the slope (roughness^2)
 // before adding the two independent crossings in coatedRoughness.
 inline varying float
-coatBlurWidth(const varying float roughness, const varying float ior, const uniform bool useIor)
+coatBlurWidth(const varying float roughness, const varying float ior)
 {
-    if (!useIor) return roughness;
     const varying float scale = 0.5f * abs(ior - 1.0f) / max(ior, sEpsilon);
     return roughness * sqrt(min(scale, 1.0f));
 }
@@ -726,13 +725,9 @@ resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
         params->mOuterSpecularRoughness = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrOuterSpecularRoughness, me, tls, state, 0.0));
         const uniform bool roughen =
             GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRoughening, me, false);
-        const uniform bool useIor =
-            GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularIorRoughening, me, false);
-        // The legacy GETBOOLATTR ternary applied roughening on both sides.
-        // Match scalar entering lanes for the new mode without changing old scenes.
-        if (roughen && (!useIor || isEntering(state))) {
+        if (roughen && isEntering(state)) {
             const varying float width = coatBlurWidth(params->mOuterSpecularRoughness,
-                                                      params->mOuterSpecularRefractiveIndex, useIor);
+                                                      params->mOuterSpecularRefractiveIndex);
             params->mRoughness = coatedRoughness(params->mRoughness, params->mOuterSpecular, width);
             params->mSecondaryRoughness = coatedRoughness(params->mSecondaryRoughness,
                                                           params->mOuterSpecular, width);
