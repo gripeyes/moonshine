@@ -1775,10 +1775,13 @@ DwaBase::resolveParameters(moonray::shading::TLState *tls,
         mAttrKeys.mOuterSpecularDarkening.isValid() && get(mAttrKeys.mOuterSpecularDarkening)) {
         const float coat = params.mOuterSpecular;
         const float ior = params.mOuterSpecularRefractiveIndex;
-        const Color metallicDarkening = coatDarkening(asCpp(params.mMetallicColor), coat, ior);
         asCpp(params.mAlbedo) *= coatDarkening(asCpp(params.mAlbedo), coat, ior);
-        asCpp(params.mMetallicColor) *= metallicDarkening;
-        asCpp(params.mMetallicEdgeColor) *= metallicDarkening;
+        // A bending clearcoat already sums the metal reflection returns.
+        if (!mIspc.mUParams.mOuterSpecularUseBending || mIspc.mUParams.mThinGeometry) {
+            const Color metallicDarkening = coatDarkening(asCpp(params.mMetallicColor), coat, ior);
+            asCpp(params.mMetallicColor) *= metallicDarkening;
+            asCpp(params.mMetallicEdgeColor) *= metallicDarkening;
+        }
     }
 
     resolveAccentParams(this, tls, state, castsCaustics, mIspc, mIspc.mHints, mAttrKeys, params);
