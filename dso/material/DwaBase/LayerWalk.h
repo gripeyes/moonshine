@@ -23,6 +23,15 @@ struct V {
     V unit() const { return *this * (1 / std::sqrt(dot(*this))); }
 };
 using RGB = std::array<double, 3>;
+struct Frame {
+    V x, y, z;
+    explicit Frame(V n) : z(n.unit()) {
+        x = (std::abs(z.y) < .98 ? V{0, 1, 0} : V{0, 0, 1}).cross(z).unit();
+        y = z.cross(x);
+    }
+    V local(V d) const { return {d.dot(x), d.dot(y), d.dot(z)}; }
+    V world(V d) const { return x * d.x + y * d.y + z * d.z; }
+};
 struct Layer { // outside to inside. Beckmann alpha = rough^2 * (1 +/- aniso), tangent X
     const film::Interface* coating = nullptr;
     double mask = 0;
@@ -31,13 +40,25 @@ struct Layer { // outside to inside. Beckmann alpha = rough^2 * (1 +/- aniso), t
     double g = 0;
     V n = {0, 0, 1};
     V tangent = {1, 0, 0};
+    Frame basis{n};
+    double ax = .0625, ay = .0625;
+
+    // Directions and masks vary per path. The local frame and NDF do not.
+    void prepare() {
+        basis.z = n.unit();
+        basis.x = tangent;
+        basis.y = n.cross(tangent);
+        const double a = rough * rough;
+        ax = std::clamp(a * (1 + aniso), .001, 1.);
+        ay = std::clamp(a * (1 - aniso), .001, 1.);
+    }
 };
 
 struct Mat {
-    Layer layers[3];
+    const Layer* layers[3];
     int count = 0;
     RGB rho;
-    double rough;
+    Layer substrate;
     const moonray::shading::ConductorFresnel *metal;
 };
 struct Hit {
@@ -53,15 +74,6 @@ struct RNG {
         s ^= s >> 27;
         return ((s * 2685821657736338717ULL >> 12) + .5) * 0x1p-52;
     }
-};
-struct Frame {
-    V x, y, z;
-    explicit Frame(V n) : z(n.unit()) {
-        x = (std::abs(z.y) < .98 ? V{0, 1, 0} : V{0, 0, 1}).cross(z).unit();
-        y = z.cross(x);
-    }
-    V local(V d) const { return {d.dot(x), d.dot(y), d.dot(z)}; }
-    V world(V d) const { return x * d.x + y * d.y + z * d.z; }
 };
 inline V scatter(V dir, double g, RNG &rnd) {
     double u = rnd(), c = 2 * u - 1;
@@ -100,17 +112,14 @@ inline bool crossBoundary(V &d, double &w, const Layer &l, double ratio,
         reflect = false;
         return true;
     }
-    Frame basis(l.n);
-    basis.x = l.tangent;
-    basis.y = l.n.cross(l.tangent);
+    const Frame& basis = l.basis;
     const int side = d.z < 0 ? 1 : -1;
     V v = basis.local(d);
     if (v.z * side >= 0)
         return false;
-    double a = l.rough * l.rough, ax = std::clamp(a * (1 + l.aniso), .001, 1.),
-           ay = std::clamp(a * (1 - l.aniso), .001, 1.);
+    const double ax = l.ax, ay = l.ay;
     V m = {0, 0, double(side)};
-    if (a) {
+    if (l.rough) {
         double phi = 2 * pi * rnd(), s = std::sqrt(-std::log(rnd()));
         m = V{s * ax * std::cos(phi), s * ay * std::sin(phi), double(side)}.unit();
     }
@@ -153,7 +162,7 @@ struct Walk {
                 w /= .8;
             }
             if (i >= 0) {
-                const auto &l = mat.layers[i];
+                const auto &l = *mat.layers[i];
                 double remaining = std::max(0., d.z < 0 ? l.mm - depth : depth);
                 double flight = remaining / std::abs(d.z);
                 const double s = l.scatter[c];
@@ -172,8 +181,7 @@ struct Walk {
             if (b == count) {
 
                 if (mat.metal) {
-                    Layer l;
-                    l.rough = mat.rough;
+                    const Layer& l = mat.substrate;
                     bool r;
                     if (!crossBoundary(d, w, l, 1, mat.metal, survival, r, rnd))
                         return {};
@@ -184,9 +192,9 @@ struct Walk {
                         survival[k] *= mat.rho[k];
                 }
             } else {
-                double ratio = (b ? mat.layers[b - 1].ior : 1) / mat.layers[b].ior;
+                double ratio = (b ? mat.layers[b - 1]->ior : 1) / mat.layers[b]->ior;
                 bool reflected = false;
-                if (!crossBoundary(d, w, mat.layers[b], down ? ratio : 1 / ratio, nullptr, survival,
+                if (!crossBoundary(d, w, *mat.layers[b], down ? ratio : 1 / ratio, nullptr, survival,
                                    reflected, rnd))
                     return {};
                 if (step == 0 && reflected)
@@ -196,7 +204,7 @@ struct Walk {
             }
             if (i < 0)
                 return {survival, d, w};
-            depth = d.z < 0 ? 0 : mat.layers[i].mm;
+            depth = d.z < 0 ? 0 : mat.layers[i]->mm;
         }
         ++lost;
         return {};
@@ -323,7 +331,7 @@ inline void resolve(const float *in, float *table, int samples = 4096,
     const moonray::shading::ConductorFresnel metal(ior.getEta(), ior.getAbsorption(), base);
     Mat mat;
     mat.metal = in[12] > 0 ? &metal : nullptr;
-    mat.rough = in[13];
+    mat.substrate.rough = in[13];
     mat.rho = {rho.r, rho.g, rho.b};
     Layer films[3];
     int count = 0;
@@ -369,14 +377,20 @@ inline void resolve(const float *in, float *table, int samples = 4096,
     // without refunding real absorption or debiting direct Fresnel twice.
     std::fill_n(table, 387, 0.f);
     if (!count) return;
+    mat.substrate.prepare();
+    for (int i = 0; i < count; ++i) films[i].prepare();
     available -= gaps;
     // Identical free-flight distributions use one geometric path for
     // all bands, with separate Beer weights and conductor reflectances.
-    bool shared = true;
-    for (int i = 0; i < count; ++i)
-        shared &= films[i].scatter[0] == films[i].scatter[1] && films[i].scatter[0] == films[i].scatter[2];
-    for (int k = 0; k < 3; k += shared ? 3 : 1) {
-        const int stop = shared ? 3 : k + 1;
+    for (int k = 0, stop; k < 3; k = stop) {
+        // Each band starts at the same RNG seed. Adjacent bands with
+        // identical free-flight distributions also share every draw.
+        for (stop = k + 1; stop < 3; ++stop) {
+            bool same = true;
+            for (int i = 0; i < count; ++i)
+                same &= films[i].scatter[k] == films[i].scatter[stop];
+            if (!same) break;
+        }
         RNG rng{0x9e3779b97f4a7c15ull};
         Walk walk(mat, wo, k, stop);
         double white = 0;
@@ -397,7 +411,7 @@ inline void resolve(const float *in, float *table, int samples = 4096,
                 } else if (films[j].mask < 1 && rng() >= films[j].mask) {
                     continue;
                 }
-                mat.layers[mat.count++] = films[j];
+                mat.layers[mat.count++] = &films[j];
             }
             auto h = walk.sample(rng);
             white += h.white;
