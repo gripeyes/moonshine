@@ -1366,9 +1366,8 @@ resolveFuzzParams(const DwaBase* me,
 // versus twice the tilt for reflection. Scale the slope (roughness^2)
 // before adding the two independent crossings in coatedRoughness.
 finline float
-coatBlurWidth(const float roughness, const float ior, const bool useIor)
+coatBlurWidth(const float roughness, const float ior)
 {
-    if (!useIor) return roughness;
     const float scale = 0.5f * scene_rdl2::math::abs(ior - 1.0f) / max(ior, sEpsilon);
     return roughness * scene_rdl2::math::sqrt(min(scale, 1.0f));
 }
@@ -1410,10 +1409,8 @@ resolveOuterSpecularParams(const DwaBase* me,
         params.mOuterSpecularRoughness = saturate(evalFloat(me, keys.mOuterSpecularRoughness, tls, state));
         if (keys.mOuterSpecularRoughening.isValid() && me->get(keys.mOuterSpecularRoughening) &&
             state.isEntering()) {
-            const bool useIor =
-                keys.mOuterSpecularIorRoughening.isValid() && me->get(keys.mOuterSpecularIorRoughening);
             const float width = coatBlurWidth(params.mOuterSpecularRoughness,
-                                              params.mOuterSpecularRefractiveIndex, useIor);
+                                              params.mOuterSpecularRefractiveIndex);
             params.mRoughness = coatedRoughness(params.mRoughness, params.mOuterSpecular, width);
             params.mSecondaryRoughness = coatedRoughness(params.mSecondaryRoughness,
                                                          params.mOuterSpecular, width);

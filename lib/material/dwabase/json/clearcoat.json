@@ -67,24 +67,12 @@
         "attrClearcoatRoughening" : {
             "name": "clearcoat_roughening",
             "label": "clearcoat roughening",
-            "comment": "a rough clearcoat also blurs the specular reflections below it",
+            "comment": "Blur underlying reflections using coat roughness and refractive index. No extra blur at IOR 1.",
             "type": "Bool",
             "default": "false",
             "group": "Clearcoat",
             "enable if": {
                 "show_clearcoat": "true"
-            }
-        },
-        "attrClearcoatIorRoughening" : {
-            "name": "clearcoat_ior_roughening",
-            "label": "use IOR for clearcoat roughening",
-            "comment": "For near-normal views in air. Reduces blur below varnish and adds none at IOR 1. Can make highlights too sharp at grazing angles. Leave off for grazing views.",
-            "type": "Bool",
-            "default": "false",
-            "group": "Clearcoat",
-            "enable if": {
-                "show_clearcoat": "true",
-                "clearcoat_roughening": "true"
             }
         },
         "attrClearcoatDarkening" : {
