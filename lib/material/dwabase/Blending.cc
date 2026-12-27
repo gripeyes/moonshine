@@ -1020,6 +1020,7 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
                 params.mWalkAnisotropy = lerp(params0.mWalkAnisotropy, params1.mWalkAnisotropy, mask);
                 params.mWalkExitIor = lerp(params0.mWalkExitIor, params1.mWalkExitIor, mask);
                 params.mWalkExitRoughness = lerp(params0.mWalkExitRoughness, params1.mWalkExitRoughness, mask);
+                params.mWalkInterior = mask < 0.5f ? params0.mWalkInterior : params1.mWalkInterior;
             } else {
                 // Select one input so the distance matches its interpretation.
                 const bool choose0 = mtl0HasDiffuse && (!mtl1HasDiffuse || mask < 0.5f);
@@ -1029,6 +1030,7 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
                 params.mWalkAnisotropy = source.mWalkAnisotropy;
                 params.mWalkExitIor = source.mWalkExitIor;
                 params.mWalkExitRoughness = source.mWalkExitRoughness;
+                params.mWalkInterior = source.mWalkInterior;
                 if (params.mWalkMode == 0) {
                     params.mScatteringRadius = source.mScatteringRadius;
                 }

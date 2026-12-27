@@ -77,6 +77,28 @@
             "group": "Diffuse",
             "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
         },
+        "attrWalkInteriorColor": {
+            "name": "walk_interior_color",
+            "label": "random walk interior color",
+            "type": "Rgb",
+            "default": "Rgb(1.0f, 1.0f, 1.0f)",
+            "flags": "FLAGS_BINDABLE",
+            "comment": "Multiplies the diffuse color inside the object, for veins and pigment. Connect a map that depends on position, such as a noise in object space or a volume. Texture coordinates do not change inside.",
+            "group": "Diffuse",
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+        },
+        "attrWalkInteriorDensity": {
+            "name": "walk_interior_density",
+            "label": "random walk interior density",
+            "type": "Float",
+            "default": "1.0f",
+            "min": "0.0f",
+            "max": "1.0f",
+            "flags": "FLAGS_BINDABLE",
+            "comment": "How dense the inside of the object is. 1 scatters at the random walk distance, 0.5 at twice that distance, 0 is clear. Connect a map that depends on position.",
+            "group": "Diffuse",
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+        },
         "attrScatteringColor" : {
             "name": "scattering_color",
             "label": "scattering color",

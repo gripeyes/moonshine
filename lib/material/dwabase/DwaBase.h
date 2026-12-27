@@ -12,6 +12,7 @@
 #include "DwaBase_ispc_stubs.h"
 
 #include <moonray/rendering/shading/MaterialApi.h>
+#include <moonray/rendering/shading/WalkInterior.h>
 #include <moonshine/material/glitter/Glitter.h>
 #include <moonray/rendering/shading/Xform.h>
 #include <scene_rdl2/scene/rdl2/rdl2.h>
@@ -322,6 +323,8 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mWalkAnisotropy;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mWalkExitIor;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mWalkExitRoughness;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mWalkInteriorColor;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mWalkInteriorDensity;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mCreaseAttenuation;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::SceneObject *> mSubsurfaceTraceSet;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mEnableSubsurfaceInputNormal;
@@ -532,6 +535,7 @@ public:
 private:
 
     ispc::DwaBase           mIspc;
+    moonray::shading::WalkInterior mWalkInterior;
     DwaBaseAttributeKeys    mAttrKeys;
     std::unique_ptr<moonray::shading::Xform> mXform;
     std::unique_ptr<glitter::Glitter> mGlitterPointer;

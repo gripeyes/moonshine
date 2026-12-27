@@ -1072,6 +1072,7 @@ DWABASE_resolveParameters(DWABASELAYERABLE_RESOLVE_PARAMS_FUNC_ARGS)
             params->mWalkAnisotropy = dwaBase->mWalkAnisotropy;
             params->mWalkExitIor = dwaBase->mWalkExitIor;
             params->mWalkExitRoughness = dwaBase->mWalkExitRoughness;
+            params->mWalkInterior = dwaBase->mWalkInterior;
         } else {
             params->mScatteringRadius =
                 clamp(EVALCOLORATTR(dwaBase->mAttrFuncs.mEvalAttrScatteringColor, me, tls, state, Color_ctor(0.0f)),

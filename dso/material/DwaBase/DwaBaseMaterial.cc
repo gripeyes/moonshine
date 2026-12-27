@@ -78,6 +78,8 @@ collectAttributeKeys()
     keys.mWalkAnisotropy              = attrWalkAnisotropy;
     keys.mWalkExitIor                 = attrWalkExitIor;
     keys.mWalkExitRoughness           = attrWalkExitRoughness;
+    keys.mWalkInteriorColor           = attrWalkInteriorColor;
+    keys.mWalkInteriorDensity         = attrWalkInteriorDensity;
     keys.mCreaseAttenuation             = attrCreaseAttenuation;
     keys.mSubsurfaceTraceSet            = attrSubsurfaceTraceSet;
     keys.mEnableSubsurfaceInputNormal   = attrEnableSubsurfaceInputNormal;

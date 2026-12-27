@@ -792,6 +792,8 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                 rwSubsurface.setWalkScale(diffuseTransmissionAttenuation);
                 rwSubsurface.setWalkControls(params.mWalkMode, params.mWalkAnisotropy,
                                              params.mWalkExitIor, params.mWalkExitRoughness);
+                rwSubsurface.setWalkInterior(
+                        reinterpret_cast<const moonray::shading::WalkInterior*>(params.mWalkInterior));
 
                 builder.addRandomWalkSubsurface(rwSubsurface,
                                                 params.mFabricAttenuation,

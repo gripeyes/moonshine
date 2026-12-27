@@ -782,6 +782,7 @@ DwaBase::update()
     mIspc.mWalkAnisotropy = 0.0f;
     mIspc.mWalkExitIor = 1.0f;
     mIspc.mWalkExitRoughness = 0.0f;
+    mIspc.mWalkInterior = 0;
     if (mAttrKeys.mWalkInput.isValid() && get(mAttrKeys.mSubsurface) == ispc::SUBSURFACE_RANDOM_WALK) {
         const int mode = get(mAttrKeys.mWalkInput);
         if (mode == 1 || mode == 2) {
@@ -789,6 +790,18 @@ DwaBase::update()
             mIspc.mWalkAnisotropy = clamp(get(mAttrKeys.mWalkAnisotropy), -0.5f, 0.8f);
             mIspc.mWalkExitIor = clamp(get(mAttrKeys.mWalkExitIor), 1.0f, 2.5f);
             mIspc.mWalkExitRoughness = saturate(get(mAttrKeys.mWalkExitRoughness));
+
+            const auto getMap = [](const SceneObject* binding) {
+                return binding ? binding->asA<scene_rdl2::rdl2::Map>() : nullptr;
+            };
+            mWalkInterior = { this,
+                              getMap(getBinding(mAttrKeys.mWalkInteriorColor)),
+                              getMap(getBinding(mAttrKeys.mWalkInteriorDensity)),
+                              get(mAttrKeys.mWalkInteriorColor),
+                              get(mAttrKeys.mWalkInteriorDensity) };
+            if (!mWalkInterior.isUniform()) {
+                mIspc.mWalkInterior = reinterpret_cast<intptr_t>(&mWalkInterior);
+            }
         }
     }
 
@@ -1800,6 +1813,7 @@ DwaBase::resolveParameters(moonray::shading::TLState *tls,
             params.mWalkAnisotropy = mIspc.mWalkAnisotropy;
             params.mWalkExitIor = mIspc.mWalkExitIor;
             params.mWalkExitRoughness = mIspc.mWalkExitRoughness;
+            params.mWalkInterior = mIspc.mWalkInterior;
         } else {
             asCpp(params.mScatteringRadius) =
                 clamp(evalColor(this, mAttrKeys.mScatteringColor, tls, state)) *
