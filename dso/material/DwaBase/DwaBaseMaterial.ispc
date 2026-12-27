@@ -87,6 +87,7 @@ export uniform DwaBaseAttributeFuncs DwaBaseMaterial_collectAttributeFuncs()
 
 extern "C" const void* uniform getLabelsDataPtr(const uniform Material* uniform);
 #include "PhysicalLayers.h"
+#include "LayerExit.h"
 
 static void
 shade(const uniform Material *      uniform  me,
@@ -109,6 +110,7 @@ shade(const uniform Material *      uniform  me,
             layers[0].normal = evalAttrLayer1Normal(me, tls, state);
             layers[0].thickness_mm = evalAttrLayer1ThicknessMm(me, tls, state);
             layers[0].absorption = evalAttrLayer1Absorption(me, tls, state);
+            layers[0].phase = evalAttrLayer1Phase(me, tls, state);
             layers[0].scattering = evalAttrLayer1Scattering(me, tls, state);
         }
         layers[1].mask = evalAttrLayer2Mask(me, tls, state);
@@ -119,6 +121,7 @@ shade(const uniform Material *      uniform  me,
             layers[1].normal = evalAttrLayer2Normal(me, tls, state);
             layers[1].thickness_mm = evalAttrLayer2ThicknessMm(me, tls, state);
             layers[1].absorption = evalAttrLayer2Absorption(me, tls, state);
+            layers[1].phase = evalAttrLayer2Phase(me, tls, state);
             layers[1].scattering = evalAttrLayer2Scattering(me, tls, state);
         }
         layers[2].mask = evalAttrLayer3Mask(me, tls, state);
@@ -129,9 +132,12 @@ shade(const uniform Material *      uniform  me,
             layers[2].normal = evalAttrLayer3Normal(me, tls, state);
             layers[2].thickness_mm = evalAttrLayer3ThicknessMm(me, tls, state);
             layers[2].absorption = evalAttrLayer3Absorption(me, tls, state);
+            layers[2].phase = evalAttrLayer3Phase(me, tls, state);
             layers[2].scattering = evalAttrLayer3Scattering(me, tls, state);
         }
-        addPhysicalLayers(bsdfBuilder, state, params, layers, (const uniform DwaBaseLabels* uniform) getLabelsDataPtr(me));
+        const uniform DwaBaseLabels* uniform labels = (const uniform DwaBaseLabels* uniform) getLabelsDataPtr(me);
+        if (resolvePhysicalLayers(bsdfBuilder, tls, state, params, layers, labels,
+                                  getAttrLayerWalk(me) && !dwaBase->mUParams.mThinGeometry)) return;
     }
     params.mPolishedPigment = getAttrPolishedPigment(me) && !getAttrClearcoatDarkening(me);
     DWABASE_createLobes(me, tls, state, bsdfBuilder, &params, &dwaBase->mUParams);

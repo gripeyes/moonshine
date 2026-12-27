@@ -34,6 +34,14 @@
             "default": "false",
             "group": "Physical layers"
         },
+        "attrLayerWalk": {
+            "name": "layer_walk",
+            "label": "layer walk",
+            "comment": "Slow quality mode in air for plain diffuse paint (specular and diffuse roughness zero) or rough metal (metallic and specular one, roughness at least 0.1). Uses a stochastic exit table. Glass, subsurface, mixed lobes, buried mirrors and scattering depths above four use fast flux adding.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Physical layers"
+        },
         "attrLayer1Mask": {
             "name": "layer_1_mask",
             "label": "coverage",
@@ -49,7 +57,7 @@
         "attrLayer1Ior": {
             "name": "layer_1_ior",
             "label": "index of refraction",
-            "comment": "Absolute index, 1 to 3. Adjacent layers use their relative index.",
+            "comment": "Absolute index, 1 to 3. Use a matching index to remove reflection at a boundary.",
             "type": "Float",
             "default": "1.5f",
             "group": "Layer 1",
@@ -118,6 +126,18 @@
                 "physical_layers": "true"
             }
         },
+        "attrLayer1Phase": {
+            "name": "layer_1_phase",
+            "label": "scatter direction",
+            "comment": "Negative scatters back, positive scatters forward. Range -0.95 to 0.95.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
         "attrLayer1Scattering": {
             "name": "layer_1_scattering",
             "label": "scattering per mm",
@@ -145,7 +165,7 @@
         "attrLayer2Ior": {
             "name": "layer_2_ior",
             "label": "index of refraction",
-            "comment": "Absolute index, 1 to 3. Adjacent layers use their relative index.",
+            "comment": "Absolute index, 1 to 3. Use a matching index to remove reflection at a boundary.",
             "type": "Float",
             "default": "1.5f",
             "group": "Layer 2",
@@ -214,6 +234,18 @@
                 "physical_layers": "true"
             }
         },
+        "attrLayer2Phase": {
+            "name": "layer_2_phase",
+            "label": "scatter direction",
+            "comment": "Negative scatters back, positive scatters forward. Range -0.95 to 0.95.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
         "attrLayer2Scattering": {
             "name": "layer_2_scattering",
             "label": "scattering per mm",
@@ -241,7 +273,7 @@
         "attrLayer3Ior": {
             "name": "layer_3_ior",
             "label": "index of refraction",
-            "comment": "Absolute index, 1 to 3. Adjacent layers use their relative index.",
+            "comment": "Absolute index, 1 to 3. Use a matching index to remove reflection at a boundary.",
             "type": "Float",
             "default": "1.5f",
             "group": "Layer 3",
@@ -304,6 +336,18 @@
             "comment": "Fraction of each channel remaining after 1 mm. White is clear.",
             "type": "Rgb",
             "default": "Rgb(1.0f)",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Phase": {
+            "name": "layer_3_phase",
+            "label": "scatter direction",
+            "comment": "Negative scatters back, positive scatters forward. Range -0.95 to 0.95.",
+            "type": "Float",
+            "default": "0.0f",
             "group": "Layer 3",
             "flags": "FLAGS_BINDABLE",
             "enable if": {
