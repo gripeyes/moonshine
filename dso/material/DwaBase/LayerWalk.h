@@ -213,31 +213,43 @@ struct Walk {
 
 // Estimate directional reflectance with the native sampler (including
 // its null events). Smooth interfaces use the exact discrete probability.
-inline double reflected(const Layer &l, V view, int channel = 0) {
+inline RGB reflected(const Layer &l, V view) {
     using namespace moonray::shading;
     using scene_rdl2::math::Vec3f;
     if (!l.coating && l.ior == 1)
-        return 0;
+        return {};
     const Vec3f n(l.n.x, l.n.y, l.n.z), wo(view.x, view.y, view.z);
     DielectricFresnel f(1.f, float(l.ior), l.coating ? l.coating->table : nullptr);
-    if (l.rough == 0)
-        return f.eval(float(std::abs(view.dot(l.n))))[channel];
+    if (l.rough == 0) {
+        const auto value = f.eval(float(std::abs(view.dot(l.n))));
+        return {value[0], value[1], value[2]};
+    }
     const Vec3f tangent(l.tangent.x, l.tangent.y, l.tangent.z);
     AnisoCookTorranceBsdfLobe lobe(n, tangent, float(std::min(1., l.rough * std::sqrt(1 + l.aniso))),
                                    float(std::min(1., l.rough * std::sqrt(1 - l.aniso))));
     lobe.setFresnel(&f);
     BsdfSlice slice(Vec3f(0, 0, 1), wo, true, true, ispc::SHADOW_TERMINATOR_FIX_OFF);
-    double sum = 0;
+    // Each direction and its PDF are shared by all three film channels.
+    RGB sum = {};
     constexpr int draws = 128;
     for (int j = 0; j < draws; j++) {
         Vec3f wi;
         float pdf;
         auto val =
             lobe.sample(slice, (j + .5f) / draws, float(std::fmod((j + .5) * .61803398875, 1.)), wi, pdf);
-        if (pdf > 0)
-            sum += val[channel] / pdf;
+        if (pdf > 0) {
+            sum[0] += val[0] / pdf;
+            if (l.coating) {
+                sum[1] += val[1] / pdf;
+                sum[2] += val[2] / pdf;
+            }
+        }
     }
-    return std::clamp(sum / draws, 0., 1.);
+    if (!l.coating)
+        sum.fill(sum[0]);
+    for (double &value : sum)
+        value = std::clamp(value / draws, 0., 1.);
+    return sum;
 }
 
 // Flux adding for the interactive approximation. Each mask chooses
@@ -359,11 +371,8 @@ inline void resolve(const float *in, float *table, int samples = 4096,
     RGB direct[3] = {};
     double available = 1, gaps = 1;
     for (int i = 0; i < count; ++i) {
-        if (gaps > 0) {
-            direct[i].fill(reflected(films[i],wo));
-            if (films[i].coating)
-                for (int k=1;k<3;++k) direct[i][k] = reflected(films[i],wo,k);
-        }
+        if (gaps > 0)
+            direct[i] = reflected(films[i], wo);
         available -= gaps * films[i].mask * direct[i][0];
         gaps *= 1 - films[i].mask;
     }

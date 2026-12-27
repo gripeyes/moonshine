@@ -55,9 +55,9 @@ int main()
                 layer_walk::resolve(input,white,0,&film);
                 layer_walk::resolve(input,bare,0);
                 if (!coverage) assert(!std::memcmp(white,bare,sizeof(white)));
+                const auto reflected = layer_walk::reflected(l, {input[3],0,mu});
                 for (int c=0;c<3;c++) {
-                    const double reflected = layer_walk::reflected(l,{input[3],0,mu},c);
-                    assert(std::abs(white[c]+white[c+3]+coverage*reflected-1)<2.e-5);
+                    assert(std::abs(white[c]+white[c+3]+coverage*reflected[c]-1)<2.e-5);
                 }
                 input[16] = 1;
                 input[17] = 1.25f;
