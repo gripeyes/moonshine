@@ -14,6 +14,14 @@ struct LayerInput
     Color scattering;
 };
 
+// Isotropic two-flux reflectance for scattering optical depth in a finite film.
+static inline float
+physicalLayerScatterReflectance(float coefficient, float thickness)
+{
+    const float opticalDepth = min(max(coefficient, 0.f) * thickness, 1.e20f);
+    return opticalDepth / (2.f + opticalDepth);
+}
+
 #ifdef ISPC
 #define PHYSICAL_LAYER_UNIFORM uniform
 static inline void
@@ -71,6 +79,30 @@ addPhysicalLayers(BsdfBuilder& builder,
         transmission.r = clamp(layer.absorption.r, 0.f, 1.f);
         transmission.g = clamp(layer.absorption.g, 0.f, 1.f);
         transmission.b = clamp(layer.absorption.b, 0.f, 1.f);
+
+        if (thickness > 0.f) {
+            Color reflection;
+            reflection.r = physicalLayerScatterReflectance(layer.scattering.r, thickness);
+            reflection.g = physicalLayerScatterReflectance(layer.scattering.g, thickness);
+            reflection.b = physicalLayerScatterReflectance(layer.scattering.b, thickness);
+            const float reflectionMax = max(reflection.r, max(reflection.g, reflection.b));
+            if (reflectionMax > 0.f) {
+                reflection.r /= reflectionMax;
+                reflection.g /= reflectionMax;
+                reflection.b /= reflectionMax;
+                const float weight = mask * reflectionMax;
+#ifdef ISPC
+                LambertianBRDF scatter;
+                LambertianBRDF_init(scatter, normal, reflection);
+                BsdfBuilder_addLambertianBRDF(builder, scatter, weight, BSDFBUILDER_PHYSICAL,
+                                              labels->mDiffuse);
+#else
+                const LambertianBRDF scatter(normal, reflection);
+                builder.addLambertianBRDF(scatter, weight, ispc::BSDFBUILDER_PHYSICAL,
+                                           labels.mDiffuse);
+#endif
+            }
+        }
 
         if (max(roughness, minRoughness) == 0.f) {
 #ifdef ISPC

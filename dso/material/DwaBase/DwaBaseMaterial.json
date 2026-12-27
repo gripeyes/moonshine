@@ -118,6 +118,18 @@
                 "physical_layers": "true"
             }
         },
+        "attrLayer1Scattering": {
+            "name": "layer_1_scattering",
+            "label": "scattering per mm",
+            "comment": "Scattering coefficients in inverse millimetres. Zero is clear.",
+            "type": "Rgb",
+            "default": "Rgb(0.0f)",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
         "attrLayer2Mask": {
             "name": "layer_2_mask",
             "label": "coverage",
@@ -202,6 +214,18 @@
                 "physical_layers": "true"
             }
         },
+        "attrLayer2Scattering": {
+            "name": "layer_2_scattering",
+            "label": "scattering per mm",
+            "comment": "Scattering coefficients in inverse millimetres. Zero is clear.",
+            "type": "Rgb",
+            "default": "Rgb(0.0f)",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
         "attrLayer3Mask": {
             "name": "layer_3_mask",
             "label": "coverage",
@@ -280,6 +304,18 @@
             "comment": "Fraction of each channel remaining after 1 mm. White is clear.",
             "type": "Rgb",
             "default": "Rgb(1.0f)",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Scattering": {
+            "name": "layer_3_scattering",
+            "label": "scattering per mm",
+            "comment": "Scattering coefficients in inverse millimetres. Zero is clear.",
+            "type": "Rgb",
+            "default": "Rgb(0.0f)",
             "group": "Layer 3",
             "flags": "FLAGS_BINDABLE",
             "enable if": {
