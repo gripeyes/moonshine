@@ -1361,6 +1361,18 @@ resolveFuzzParams(const DwaBase* me,
     }
 }
 
+// Belcour (2018), sec. 4.2, normal-incidence approximation in air.
+// A facet tilt rotates the refracted ray by (1 - 1/ior) times the tilt,
+// versus twice the tilt for reflection. Scale the slope (roughness^2)
+// before adding the two independent crossings in coatedRoughness.
+finline float
+coatBlurWidth(const float roughness, const float ior, const bool useIor)
+{
+    if (!useIor) return roughness;
+    const float scale = 0.5f * scene_rdl2::math::abs(ior - 1.0f) / max(ior, sEpsilon);
+    return roughness * scene_rdl2::math::sqrt(min(scale, 1.0f));
+}
+
 // The rough coat widens the lobes below it, as in the OpenPBR Surface specification
 finline float
 coatedRoughness(const float roughness, const float coat, const float coatRoughness)
@@ -1398,10 +1410,13 @@ resolveOuterSpecularParams(const DwaBase* me,
         params.mOuterSpecularRoughness = saturate(evalFloat(me, keys.mOuterSpecularRoughness, tls, state));
         if (keys.mOuterSpecularRoughening.isValid() && me->get(keys.mOuterSpecularRoughening) &&
             state.isEntering()) {
-            params.mRoughness = coatedRoughness(params.mRoughness, params.mOuterSpecular,
-                                                params.mOuterSpecularRoughness);
-            params.mSecondaryRoughness = coatedRoughness(params.mSecondaryRoughness, params.mOuterSpecular,
-                                                         params.mOuterSpecularRoughness);
+            const bool useIor =
+                keys.mOuterSpecularIorRoughening.isValid() && me->get(keys.mOuterSpecularIorRoughening);
+            const float width = coatBlurWidth(params.mOuterSpecularRoughness,
+                                              params.mOuterSpecularRefractiveIndex, useIor);
+            params.mRoughness = coatedRoughness(params.mRoughness, params.mOuterSpecular, width);
+            params.mSecondaryRoughness = coatedRoughness(params.mSecondaryRoughness,
+                                                         params.mOuterSpecular, width);
         }
 
         params.mOuterSpecularNormalDial = evalFloat(me, keys.mOuterSpecularNormalDial, tls, state);

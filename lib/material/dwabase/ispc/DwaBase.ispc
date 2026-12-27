@@ -678,6 +678,18 @@ resolveFuzzParams(const uniform DwaBase * uniform dwaBase,
     }
 }
 
+// Belcour (2018), sec. 4.2, normal-incidence approximation in air.
+// A facet tilt rotates the refracted ray by (1 - 1/ior) times the tilt,
+// versus twice the tilt for reflection. Scale the slope (roughness^2)
+// before adding the two independent crossings in coatedRoughness.
+inline varying float
+coatBlurWidth(const varying float roughness, const varying float ior, const uniform bool useIor)
+{
+    if (!useIor) return roughness;
+    const varying float scale = 0.5f * abs(ior - 1.0f) / max(ior, sEpsilon);
+    return roughness * sqrt(min(scale, 1.0f));
+}
+
 // The rough coat widens the lobes below it, as in the OpenPBR Surface specification
 inline varying float
 coatedRoughness(const varying float roughness, const varying float coat, const varying float coatRoughness)
@@ -712,11 +724,18 @@ resolveOuterSpecularParams(const uniform DwaBase * uniform dwaBase,
         params->mOuterSpecular = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrOuterSpecular, me, tls, state, 0.0));
         params->mOuterSpecularRefractiveIndex = max(sEpsilon, GETFLOATATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRefractiveIndex, me, tls, state, 1.5));
         params->mOuterSpecularRoughness = saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrOuterSpecularRoughness, me, tls, state, 0.0));
-        if (GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRoughening, me, false) && isEntering(state)) {
-            params->mRoughness = coatedRoughness(params->mRoughness, params->mOuterSpecular,
-                                                 params->mOuterSpecularRoughness);
-            params->mSecondaryRoughness = coatedRoughness(params->mSecondaryRoughness, params->mOuterSpecular,
-                                                          params->mOuterSpecularRoughness);
+        const uniform bool roughen =
+            GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularRoughening, me, false);
+        const uniform bool useIor =
+            GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrOuterSpecularIorRoughening, me, false);
+        // The legacy GETBOOLATTR ternary applied roughening on both sides.
+        // Match scalar entering lanes for the new mode without changing old scenes.
+        if (roughen && (!useIor || isEntering(state))) {
+            const varying float width = coatBlurWidth(params->mOuterSpecularRoughness,
+                                                      params->mOuterSpecularRefractiveIndex, useIor);
+            params->mRoughness = coatedRoughness(params->mRoughness, params->mOuterSpecular, width);
+            params->mSecondaryRoughness = coatedRoughness(params->mSecondaryRoughness,
+                                                          params->mOuterSpecular, width);
         }
 
         if (GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrUseOuterSpecularNormal, me, false)) {
