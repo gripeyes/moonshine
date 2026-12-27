@@ -4,6 +4,7 @@
 /// @file DwaBaseLayerable.ispc
 
 #include "DwaBaseLayerable.isph"
+#include <moonray/rendering/shading/bsdf/PigmentCoat.h>
 #include <moonray/rendering/shading/ispc/ColorCorrect.isph>
 #include <moonray/rendering/shading/ispc/Shading.isph>
 
@@ -922,8 +923,37 @@ DWABASE_createLobes(const uniform Material * uniform me,
         primaryIridescence = iridescence;
     }
 
-    // Outer specular reflection/clearcoat (ignored when exiting)
-    if (!isZero(params->mOuterSpecular) && isEntering(state) == true) {
+    // Only an isolated smooth pair has a direction-independent return
+    // after each base hit. All other stacks retain their usual attenuation.
+    bool pigment = false;
+    if (params->mPolishedPigment && uParams->mOuterSpecularUseBending && !uParams->mThinGeometry &&
+        !uParams->mPreventLightCulling && isEntering(state) && getMediumIor(state) == 1.f &&
+        params->mOuterSpecular > 0.f && params->mDiffuseRoughness == 0.f &&
+        params->mSpecular == 0.f && params->mTransmission == 0.f && params->mFuzz == 0.f &&
+        params->mFabricSpecular == 0.f && params->mGlitterVaryingParameters.mGlitterMask == 0.f &&
+        params->mIridescenceParameters.mIridescence == 0.f && params->mWalkMode == 0 &&
+        isBlack(params->mScatteringRadius) && isBlack(params->mDiffuseTransmission)) {
+        const Vec3f coatN = params->mOuterSpecularNormal;
+        const float width = computeMicrofacetRoughness(
+            params->mOuterSpecularRoughness, params->mNormalAAStrategy,
+            params->mOuterSpecularNormalLength, params->mNormalAADial, params->mOuterSpecularNormalDial);
+        const Vec3f diffuseDelta = coatN - params->mDiffuseNormal;
+        const Vec3f adaptedDelta = coatN - Intersection_adaptNormal(asAnIntersection(state), coatN);
+        pigment = supportsPigmentCoat(
+            params->mOuterSpecularRefractiveIndex, dot(coatN, getWo(asAnIntersection(state))), max(width, minRoughness),
+            dot(diffuseDelta, diffuseDelta), dot(adaptedDelta, adaptedDelta));
+    }
+
+    // The diffuse term already includes both Fresnel crossings. Adding
+    // the delta must not stage another attenuator in the builder.
+    if (pigment) {
+        if (params->mOuterSpecularRefractiveIndex > 1.f) {
+            MirrorBRDF mirror;
+            MirrorBRDF_init(mirror, params->mOuterSpecularNormal, params->mOuterSpecularRefractiveIndex, nullptr);
+            BsdfBuilder_addMirrorBRDF(bsdfBuilder, mirror, params->mOuterSpecular, BSDFBUILDER_ADDITIVE,
+                                      labels->mOuterSpecular, params->mSpecularLightSet);
+        }
+    } else if (!isZero(params->mOuterSpecular) && isEntering(state) == true) {
         DWABASE_addOuterSpecularLobes(bsdfBuilder, params, uParams, labels, minRoughness, outerIridescence, params->mSpecularLightSet);
     }
 
@@ -1240,6 +1270,12 @@ DWABASE_createLobes(const uniform Material * uniform me,
                                  flatness,
                                  params->mToonDiffuseParams.mFlatnessFalloff);
             diffuseRefl.mUseEon = params->mUseEon;
+            if (pigment) {
+                diffuseRefl.mPigmentEta = params->mOuterSpecularRefractiveIndex;
+                diffuseRefl.mPigmentCoverage = params->mOuterSpecular;
+                diffuseRefl.mPigmentThickness = params->mOuterSpecularThickness;
+                diffuseRefl.mPigmentColor = params->mOuterSpecularAttenuationColor;
+            }
 
             BsdfBuilder_addFlatDiffuseBRDF(bsdfBuilder, diffuseRefl,
                                            params->mFabricAttenuation,
@@ -1559,6 +1595,7 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     // diffuse params
     params->mAlbedo = sBlack;
     params->mUseEon = false;
+    params->mPolishedPigment = false;
     params->mDiffuseRoughness = 0.0f;
     params->mScatteringRadius = sBlack;
     params->mWalkDistance = sBlack;

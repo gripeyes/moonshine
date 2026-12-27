@@ -26,6 +26,15 @@
         ]
     },
     "attributes": {
+        "attrPolishedPigment" : {
+            "name": "polished_pigment",
+            "label": "polished pigment",
+            "comment": "Include repeated reflections inside a smooth bending clearcoat over plain diffuse paint. Set both roughnesses and specular to zero, disable darkening and use one normal. Thin, scattering, mixed or rough materials retain the usual coat.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Clearcoat",
+            "enable if": { "show_clearcoat": "true" }
+        },
         "attrMetallic" : {
             "name": "metallic",
             "comment": "enables/disables metallic model (binary 0|1 for plausibility)",
