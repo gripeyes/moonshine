@@ -86,6 +86,25 @@ export uniform DwaBaseAttributeFuncs DwaBaseMaterial_collectAttributeFuncs()
 }
 
 extern "C" const void* uniform getLabelsDataPtr(const uniform Material* uniform);
+extern "C" uniform intptr_t dwaFilmTable(uniform intptr_t material, uniform intptr_t arena,
+    uniform int metal, uniform float nm, uniform float ior, uniform float r, uniform float g,
+    uniform float b, uniform float er, uniform float eg, uniform float eb);
+
+static inline varying intptr_t
+filmTable(const uniform Material * uniform me, uniform ShadingTLState *uniform tls,
+          uniform int metal, float nm, float ior, const DwaBaseParameters& params)
+{
+    varying intptr_t table = 0;
+    foreach_active (lane) {
+        table = dwaFilmTable((uniform intptr_t)me, (uniform intptr_t)tls->mArena, metal,
+                extract(nm,lane), extract(ior,lane),
+                extract(params.mMetallicColor.r,lane), extract(params.mMetallicColor.g,lane),
+                extract(params.mMetallicColor.b,lane), extract(params.mMetallicEdgeColor.r,lane),
+                extract(params.mMetallicEdgeColor.g,lane), extract(params.mMetallicEdgeColor.b,lane));
+    }
+    return table;
+}
+
 #include "PhysicalLayers.h"
 #include "LayerExit.h"
 
@@ -100,11 +119,25 @@ shade(const uniform Material *      uniform  me,
     varying DwaBaseParameters params;
     DWABASELAYERABLE_initColorCorrectParameters(&params);
     DWABASE_resolveParameters(me, tls, state, getAttrCastsCaustics(me), &params);
+    intptr_t metalTable = 0, glassTable = 0, coatTable = 0;
+    const uniform int target = getAttrFilmTarget(me);
+    const uniform int source = getAttrMetalOptics(me);
+    float nm = 0.f;
+    if (target && isEntering(state)) nm = clamp(evalAttrFilmThicknessNm(me, tls, state),0.f,2000.f);
+    if (params.mSpecular > 0.f && params.mMetallic > 0.f && (source || (target == 1 && nm > 0.f)))
+        metalTable = filmTable(me,tls,1,target == 1 ? nm : 0.f,1.f,params);
+    if (nm > 0.f && target == 1 && params.mMetallic < 1.f && (params.mSpecular > 0.f || params.mTransmission > 0.f))
+        glassTable = filmTable(me,tls,0,nm,params.mRefractiveIndex,params);
+    if (nm > 0.f && target == 2 && params.mOuterSpecular > 0.f)
+        coatTable = filmTable(me,tls,0,nm,params.mOuterSpecularRefractiveIndex,params);
     if (getAttrPhysicalLayers(me) && isEntering(state) && (getAttrCastsCaustics(me) || !isCausticPath(state))) {
         LayerInput layers[3];
+        layers[0].film = 0;
         layers[0].mask = evalAttrLayer1Mask(me, tls, state);
         if (layers[0].mask > 0.f) {
             layers[0].ior = evalAttrLayer1Ior(me, tls, state);
+            if (target == 3 && nm > 0.f)
+                layers[0].film = filmTable(me,tls,2,nm,clamp(layers[0].ior,1.f,3.f),params);
             layers[0].roughness = evalAttrLayer1Roughness(me, tls, state);
             layers[0].anisotropy = evalAttrLayer1Anisotropy(me, tls, state);
             layers[0].normal = evalAttrLayer1Normal(me, tls, state);
@@ -113,9 +146,12 @@ shade(const uniform Material *      uniform  me,
             layers[0].phase = evalAttrLayer1Phase(me, tls, state);
             layers[0].scattering = evalAttrLayer1Scattering(me, tls, state);
         }
+        layers[1].film = 0;
         layers[1].mask = evalAttrLayer2Mask(me, tls, state);
         if (layers[1].mask > 0.f) {
             layers[1].ior = evalAttrLayer2Ior(me, tls, state);
+            if (target == 4 && nm > 0.f)
+                layers[1].film = filmTable(me,tls,2,nm,clamp(layers[1].ior,1.f,3.f),params);
             layers[1].roughness = evalAttrLayer2Roughness(me, tls, state);
             layers[1].anisotropy = evalAttrLayer2Anisotropy(me, tls, state);
             layers[1].normal = evalAttrLayer2Normal(me, tls, state);
@@ -124,9 +160,12 @@ shade(const uniform Material *      uniform  me,
             layers[1].phase = evalAttrLayer2Phase(me, tls, state);
             layers[1].scattering = evalAttrLayer2Scattering(me, tls, state);
         }
+        layers[2].film = 0;
         layers[2].mask = evalAttrLayer3Mask(me, tls, state);
         if (layers[2].mask > 0.f) {
             layers[2].ior = evalAttrLayer3Ior(me, tls, state);
+            if (target == 5 && nm > 0.f)
+                layers[2].film = filmTable(me,tls,2,nm,clamp(layers[2].ior,1.f,3.f),params);
             layers[2].roughness = evalAttrLayer3Roughness(me, tls, state);
             layers[2].anisotropy = evalAttrLayer3Anisotropy(me, tls, state);
             layers[2].normal = evalAttrLayer3Normal(me, tls, state);
@@ -137,10 +176,10 @@ shade(const uniform Material *      uniform  me,
         }
         const uniform DwaBaseLabels* uniform labels = (const uniform DwaBaseLabels* uniform) getLabelsDataPtr(me);
         if (resolvePhysicalLayers(bsdfBuilder, tls, state, params, layers, labels,
-                                  getAttrLayerWalk(me) && !dwaBase->mUParams.mThinGeometry)) return;
+                                  !metalTable && !glassTable && !coatTable && getAttrLayerWalk(me) && !dwaBase->mUParams.mThinGeometry, metalTable)) return;
     }
-    params.mPolishedPigment = getAttrPolishedPigment(me) && !getAttrClearcoatDarkening(me);
-    DWABASE_createLobes(me, tls, state, bsdfBuilder, &params, &dwaBase->mUParams);
+    params.mPolishedPigment = !coatTable && getAttrPolishedPigment(me) && !getAttrClearcoatDarkening(me);
+    DWABASE_createOpticalLobes(me, tls, state, bsdfBuilder, &params, &dwaBase->mUParams, metalTable, glassTable, coatTable);
 }
 DEFINE_MATERIAL_SHADER(DwaBaseMaterial, shade)
 

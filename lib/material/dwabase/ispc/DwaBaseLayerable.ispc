@@ -814,12 +814,15 @@ DWABASE_addOuterSpecularLobes(varying BsdfBuilder &bsdfBuilder,
 }
 
 void
-DWABASE_createLobes(const uniform Material * uniform me,
+DWABASE_createOpticalLobes(const uniform Material * uniform me,
                     uniform ShadingTLState * uniform tls,
                     const varying State &state,
                     varying BsdfBuilder &bsdfBuilder,
                     const varying DwaBaseParameters * uniform params,
-                    const uniform DwaBaseUniformParameters * uniform uParams)
+                    const uniform DwaBaseUniformParameters * uniform uParams,
+                    varying intptr_t metalResponse,
+                    varying intptr_t glassResponse,
+                    varying intptr_t coatResponse)
 {
     // print out the parameters for debugging
     // DWABASELAYERABLE_printParameters(params, uParams);
@@ -954,7 +957,9 @@ DWABASE_createLobes(const uniform Material * uniform me,
                                       labels->mOuterSpecular, params->mSpecularLightSet);
         }
     } else if (!isZero(params->mOuterSpecular) && isEntering(state) == true) {
+        BsdfBuilder_setFilmResponse(bsdfBuilder, coatResponse);
         DWABASE_addOuterSpecularLobes(bsdfBuilder, params, uParams, labels, minRoughness, outerIridescence, params->mSpecularLightSet);
+        BsdfBuilder_setFilmResponse(bsdfBuilder, 0);
     }
 
     if (!isZero(params->mGlitterVaryingParameters.mGlitterMask) == true) {
@@ -1110,6 +1115,7 @@ DWABASE_createLobes(const uniform Material * uniform me,
 
         if (!isZero(metallicWeight)) {
             BsdfBuilder_startAdjacentComponents(bsdfBuilder);
+            BsdfBuilder_setFilmResponse(bsdfBuilder, metalResponse);
             addConductorLobe(bsdfBuilder, N, params, uParams, labels, shadingTangent,
                              roughness, minRoughness,
                              metallicWeight * (1.0f - secondaryWeight), primaryIridescence);
@@ -1118,6 +1124,7 @@ DWABASE_createLobes(const uniform Material * uniform me,
                                  secondaryRoughness, minRoughness,
                                  metallicWeight * secondaryWeight, primaryIridescence);
             }
+            BsdfBuilder_setFilmResponse(bsdfBuilder, 0);
             BsdfBuilder_endAdjacentComponents(bsdfBuilder);
         }
 
@@ -1189,6 +1196,7 @@ DWABASE_createLobes(const uniform Material * uniform me,
 
         const varying float dielectricWeight = params->mSpecular * (1.0f - params->mToonSpecularParams.mToonSpecular);
         const varying float transmissionWeight = params->mTransmission * (1.0f - params->mToonSpecularParams.mToonSpecular);
+        BsdfBuilder_setFilmResponse(bsdfBuilder, glassResponse);
         addDielectricLobe(bsdfBuilder, N, params, uParams, labels, shadingTangent,
                           roughness, minRoughness, reflIor, refrIor, abbeNumber,
                           dielectricWeight, transmissionWeight,
@@ -1200,6 +1208,7 @@ DWABASE_createLobes(const uniform Material * uniform me,
                               secondaryWeight, primaryIridescence);
         }
 
+        BsdfBuilder_setFilmResponse(bsdfBuilder, 0);
         BsdfBuilder_endAdjacentComponents(bsdfBuilder);
     }
 

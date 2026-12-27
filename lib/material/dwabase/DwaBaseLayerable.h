@@ -963,7 +963,10 @@ public:
                 moonray::shading::BsdfBuilder &builder,
                 const ispc::DwaBaseParameters &params,
                 const ispc::DwaBaseUniformParameters &uParams,
-                const ispc::DwaBaseLabels &labels) const;
+                const ispc::DwaBaseLabels &labels,
+                    const float* metalResponse = nullptr,
+                    const float* glassResponse = nullptr,
+                    const float* coatResponse = nullptr) const;
 
     finline static void
     initGlitterVaryingParameters(ispc::GLITTER_VaryingParameters &varyingParams)

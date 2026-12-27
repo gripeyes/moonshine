@@ -13,6 +13,7 @@ struct LayerInput
     Color absorption;
     Color scattering;
     float phase;
+    intptr_t film;
 };
 
 #ifdef ISPC
@@ -60,7 +61,7 @@ addVisibleInterfaces(BsdfBuilder& builder,
         if (mask == 0.f) continue;
         const float ior = clamp(layer.ior, 1.f, 3.f);
         const float eta = ior;
-        if (eta == 1.f) continue;
+        if (eta == 1.f && !layer.film) continue;
         Vec3f normal = layer.normal;
         const float normalLengthSquared = dot(normal, normal);
         if (normalLengthSquared > 1.e-12f && normalLengthSquared < 1.e12f && dot(normal, stateNormal) > 0.f) {
@@ -75,6 +76,11 @@ addVisibleInterfaces(BsdfBuilder& builder,
         const BsdfBuilderBehavior mode = BSDFBUILDER_ADDITIVE;
 #else
         const auto mode = ispc::BSDFBUILDER_ADDITIVE;
+#endif
+#ifdef ISPC
+        BsdfBuilder_setFilmResponse(builder, layer.film);
+#else
+        builder.setFilmResponse(reinterpret_cast<const float*>(layer.film));
 #endif
         if (max(roughness, minRoughness) == 0.f) {
 #ifdef ISPC
@@ -116,6 +122,11 @@ addVisibleInterfaces(BsdfBuilder& builder,
                                                        labels.mOuterSpecular, reinterpret_cast<const scene_rdl2::rdl2::LightSet*>(params.mSpecularLightSet));
 #endif
         }
+#ifdef ISPC
+        BsdfBuilder_setFilmResponse(builder, 0);
+#else
+        builder.setFilmResponse(nullptr);
+#endif
     }
 }
 
