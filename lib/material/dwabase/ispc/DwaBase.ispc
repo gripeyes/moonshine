@@ -15,14 +15,14 @@ ISPC_UTIL_EXPORT_UNIFORM_STRUCT_TO_HEADER(DwaBaseParameterHints);
 ISPC_UTIL_EXPORT_UNIFORM_STRUCT_TO_HEADER(Model);
 ISPC_UTIL_EXPORT_UNIFORM_STRUCT_TO_HEADER(DwaBase);
 
-#define GETBOOLATTR(fnPtr, me, defaultValue)               fnPtr ? ((GetBoolAttrFnType)(fnPtr))(me) : defaultValue
-#define GETINTATTR(fnPtr, me, defaultValue)                fnPtr ? ((GetIntAttrFnType)(fnPtr))(me) : defaultValue
-#define GETFLOATATTR(fnPtr, me, tls, state, defaultValue)  fnPtr ? ((GetFloatAttrFnType)(fnPtr))(me, tls, state) : defaultValue
-#define GETCOLORATTR(fnPtr, me, tls, state, defaultValue)  fnPtr ? ((GetColorAttrFnType)(fnPtr))(me, tls, state) : defaultValue
-#define EVALFLOATATTR(fnPtr, me, tls, state, defaultValue) fnPtr ? ((EvalFloatAttrFnType)(fnPtr))(me, tls, state) : defaultValue
-#define EVALCOLORATTR(fnPtr, me, tls, state, defaultValue) fnPtr ? ((EvalColorAttrFnType)(fnPtr))(me, tls, state) : defaultValue
-#define EVALVEC2FATTR(fnPtr, me, tls, state, defaultValue) fnPtr ? ((EvalVec2fAttrFnType)(fnPtr))(me, tls, state) : defaultValue
-#define EVALVEC3FATTR(fnPtr, me, tls, state, defaultValue) fnPtr ? ((EvalVec3fAttrFnType)(fnPtr))(me, tls, state) : defaultValue
+#define GETBOOLATTR(fnPtr, me, defaultValue)               ((fnPtr) ? ((GetBoolAttrFnType)(fnPtr))(me) : (defaultValue))
+#define GETINTATTR(fnPtr, me, defaultValue)                ((fnPtr) ? ((GetIntAttrFnType)(fnPtr))(me) : (defaultValue))
+#define GETFLOATATTR(fnPtr, me, tls, state, defaultValue)  ((fnPtr) ? ((GetFloatAttrFnType)(fnPtr))(me, tls, state) : (defaultValue))
+#define GETCOLORATTR(fnPtr, me, tls, state, defaultValue)  ((fnPtr) ? ((GetColorAttrFnType)(fnPtr))(me, tls, state) : (defaultValue))
+#define EVALFLOATATTR(fnPtr, me, tls, state, defaultValue) ((fnPtr) ? ((EvalFloatAttrFnType)(fnPtr))(me, tls, state) : (defaultValue))
+#define EVALCOLORATTR(fnPtr, me, tls, state, defaultValue) ((fnPtr) ? ((EvalColorAttrFnType)(fnPtr))(me, tls, state) : (defaultValue))
+#define EVALVEC2FATTR(fnPtr, me, tls, state, defaultValue) ((fnPtr) ? ((EvalVec2fAttrFnType)(fnPtr))(me, tls, state) : (defaultValue))
+#define EVALVEC3FATTR(fnPtr, me, tls, state, defaultValue) ((fnPtr) ? ((EvalVec3fAttrFnType)(fnPtr))(me, tls, state) : (defaultValue))
 
 
 /* Internal Helper Functions to Evaluate Attributes based on
