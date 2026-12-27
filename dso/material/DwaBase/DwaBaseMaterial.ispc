@@ -107,6 +107,8 @@ shade(const uniform Material *      uniform  me,
             layers[0].roughness = evalAttrLayer1Roughness(me, tls, state);
             layers[0].anisotropy = evalAttrLayer1Anisotropy(me, tls, state);
             layers[0].normal = evalAttrLayer1Normal(me, tls, state);
+            layers[0].thickness_mm = evalAttrLayer1ThicknessMm(me, tls, state);
+            layers[0].absorption = evalAttrLayer1Absorption(me, tls, state);
         }
         layers[1].mask = evalAttrLayer2Mask(me, tls, state);
         if (layers[1].mask > 0.f) {
@@ -114,6 +116,8 @@ shade(const uniform Material *      uniform  me,
             layers[1].roughness = evalAttrLayer2Roughness(me, tls, state);
             layers[1].anisotropy = evalAttrLayer2Anisotropy(me, tls, state);
             layers[1].normal = evalAttrLayer2Normal(me, tls, state);
+            layers[1].thickness_mm = evalAttrLayer2ThicknessMm(me, tls, state);
+            layers[1].absorption = evalAttrLayer2Absorption(me, tls, state);
         }
         layers[2].mask = evalAttrLayer3Mask(me, tls, state);
         if (layers[2].mask > 0.f) {
@@ -121,6 +125,8 @@ shade(const uniform Material *      uniform  me,
             layers[2].roughness = evalAttrLayer3Roughness(me, tls, state);
             layers[2].anisotropy = evalAttrLayer3Anisotropy(me, tls, state);
             layers[2].normal = evalAttrLayer3Normal(me, tls, state);
+            layers[2].thickness_mm = evalAttrLayer3ThicknessMm(me, tls, state);
+            layers[2].absorption = evalAttrLayer3Absorption(me, tls, state);
         }
         addPhysicalLayers(bsdfBuilder, state, params, layers, (const uniform DwaBaseLabels* uniform) getLabelsDataPtr(me));
     }

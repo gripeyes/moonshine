@@ -94,6 +94,30 @@
                 "physical_layers": "true"
             }
         },
+        "attrLayer1ThicknessMm": {
+            "name": "layer_1_thickness_mm",
+            "label": "thickness (mm)",
+            "comment": "Physical millimetres. Independent of scene units.",
+            "type": "Float",
+            "default": "0.1f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Absorption": {
+            "name": "layer_1_absorption",
+            "label": "transmission at 1 mm",
+            "comment": "Fraction of each channel remaining after 1 mm. White is clear.",
+            "type": "Rgb",
+            "default": "Rgb(1.0f)",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
         "attrLayer2Mask": {
             "name": "layer_2_mask",
             "label": "coverage",
@@ -154,6 +178,30 @@
                 "physical_layers": "true"
             }
         },
+        "attrLayer2ThicknessMm": {
+            "name": "layer_2_thickness_mm",
+            "label": "thickness (mm)",
+            "comment": "Physical millimetres. Independent of scene units.",
+            "type": "Float",
+            "default": "0.1f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Absorption": {
+            "name": "layer_2_absorption",
+            "label": "transmission at 1 mm",
+            "comment": "Fraction of each channel remaining after 1 mm. White is clear.",
+            "type": "Rgb",
+            "default": "Rgb(1.0f)",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
         "attrLayer3Mask": {
             "name": "layer_3_mask",
             "label": "coverage",
@@ -208,6 +256,30 @@
             "comment": "Shading-space normal. Zero inherits the shading normal.",
             "type": "Vec3f",
             "default": "Vec3f(0.0f)",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3ThicknessMm": {
+            "name": "layer_3_thickness_mm",
+            "label": "thickness (mm)",
+            "comment": "Physical millimetres. Independent of scene units.",
+            "type": "Float",
+            "default": "0.1f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Absorption": {
+            "name": "layer_3_absorption",
+            "label": "transmission at 1 mm",
+            "comment": "Fraction of each channel remaining after 1 mm. White is clear.",
+            "type": "Rgb",
+            "default": "Rgb(1.0f)",
             "group": "Layer 3",
             "flags": "FLAGS_BINDABLE",
             "enable if": {

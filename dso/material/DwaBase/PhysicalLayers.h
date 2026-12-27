@@ -65,11 +65,12 @@ addPhysicalLayers(BsdfBuilder& builder,
             normal = stateNormal;
         }
         const float roughness = clamp(layer.roughness, 0.f, 1.f);
-        const float thickness = 0.f;
+        // Native clearcoat applies the one-millimetre transmission over the film path.
+        const float thickness = max(0.f, layer.thickness_mm);
         Color transmission;
-        transmission.r = 1.f;
-        transmission.g = 1.f;
-        transmission.b = 1.f;
+        transmission.r = clamp(layer.absorption.r, 0.f, 1.f);
+        transmission.g = clamp(layer.absorption.g, 0.f, 1.f);
+        transmission.b = clamp(layer.absorption.b, 0.f, 1.f);
 
         if (max(roughness, minRoughness) == 0.f) {
 #ifdef ISPC

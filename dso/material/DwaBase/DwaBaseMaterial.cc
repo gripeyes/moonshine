@@ -179,6 +179,8 @@ DwaBaseMaterial::shade(const Material* self,
             layers[0].roughness = evalFloat(me, attrLayer1Roughness, tls, state);
             layers[0].anisotropy = evalFloat(me, attrLayer1Anisotropy, tls, state);
             layers[0].normal = evalVec3f(me, attrLayer1Normal, tls, state);
+            layers[0].thickness_mm = evalFloat(me, attrLayer1ThicknessMm, tls, state);
+            layers[0].absorption = evalColor(me, attrLayer1Absorption, tls, state);
         }
         layers[1].mask = evalFloat(me, attrLayer2Mask, tls, state);
         if (layers[1].mask > 0.f) {
@@ -186,6 +188,8 @@ DwaBaseMaterial::shade(const Material* self,
             layers[1].roughness = evalFloat(me, attrLayer2Roughness, tls, state);
             layers[1].anisotropy = evalFloat(me, attrLayer2Anisotropy, tls, state);
             layers[1].normal = evalVec3f(me, attrLayer2Normal, tls, state);
+            layers[1].thickness_mm = evalFloat(me, attrLayer2ThicknessMm, tls, state);
+            layers[1].absorption = evalColor(me, attrLayer2Absorption, tls, state);
         }
         layers[2].mask = evalFloat(me, attrLayer3Mask, tls, state);
         if (layers[2].mask > 0.f) {
@@ -193,6 +197,8 @@ DwaBaseMaterial::shade(const Material* self,
             layers[2].roughness = evalFloat(me, attrLayer3Roughness, tls, state);
             layers[2].anisotropy = evalFloat(me, attrLayer3Anisotropy, tls, state);
             layers[2].normal = evalVec3f(me, attrLayer3Normal, tls, state);
+            layers[2].thickness_mm = evalFloat(me, attrLayer3ThicknessMm, tls, state);
+            layers[2].absorption = evalColor(me, attrLayer3Absorption, tls, state);
         }
         addPhysicalLayers(bsdfBuilder, state, params, layers, sLabels);
     }
