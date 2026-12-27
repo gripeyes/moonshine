@@ -60,7 +60,10 @@ public:
                              moonray::shading::BsdfBuilder &builder,
                              const ispc::DwaBaseParameters &params,
                              const ispc::DwaBaseUniformParameters &uParams,
-                             const ispc::DwaBaseLabels &labels) const override;
+                             const ispc::DwaBaseLabels &labels,
+                             const float* metalResponse = nullptr,
+                             const float* glassResponse = nullptr,
+                             const float* coatResponse = nullptr) const override;
 
     Vec3f resolveSubsurfaceNormal(TLState *tls,
                                         const State& state) const override;
@@ -225,14 +228,19 @@ DwaTwoSidedMaterial::createLobes(const moonshine::dwabase::DwaBaseLayerable * co
                                  moonray::shading::BsdfBuilder &bsdfBuilder,
                                  const ispc::DwaBaseParameters &params,
                                  const ispc::DwaBaseUniformParameters &uParams,
-                                 const ispc::DwaBaseLabels &labels) const
+                                 const ispc::DwaBaseLabels &labels,
+                                 const float* metalResponse,
+                                 const float* glassResponse,
+                                 const float* coatResponse) const
 {
     const DwaTwoSidedMaterial* me = static_cast<const DwaTwoSidedMaterial*>(this);
     const ispc::DwaTwoSidedMaterial* ispc = me->getISPCMaterialStruct();
     if (state.isEntering() && mFrontMaterial != nullptr) {
-        mFrontMaterial->createLobes(me, tls, state,  bsdfBuilder, params, ispc->mUParams, sLabels);
+        mFrontMaterial->createLobes(me, tls, state,  bsdfBuilder, params, ispc->mUParams, sLabels,
+            metalResponse, glassResponse, coatResponse);
     } else if (!state.isEntering() && mBackMaterial != nullptr) {
-        mBackMaterial->createLobes(me, tls, state, bsdfBuilder, params, ispc->mUParams, sLabels);
+        mBackMaterial->createLobes(me, tls, state, bsdfBuilder, params, ispc->mUParams, sLabels,
+            metalResponse, glassResponse, coatResponse);
     }
 }
 
