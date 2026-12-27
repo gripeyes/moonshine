@@ -112,7 +112,7 @@ composeTransform2D(
         offset.x += (rand.getNextFloat() - 0.5f);
         offset.y += (rand.getNextFloat() - 0.5f);
     }
-    rotation = -1.0f * deg2rad(rotation) + (swapST ? 90.0f : 0.0f);
+    rotation = -1.0f * deg2rad(rotation) + (swapST ? sHalfPi : 0.0f);
     if (randomizeRotation) {
         rotation += rand.getNextFloat() * sTwoPi - sPi;
     }
