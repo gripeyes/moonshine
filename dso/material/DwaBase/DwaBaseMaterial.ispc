@@ -85,6 +85,10 @@ export uniform DwaBaseAttributeFuncs DwaBaseMaterial_collectAttributeFuncs()
     return fns;
 }
 
+extern "C" const void* uniform getLabelsDataPtr(const uniform Material* uniform);
+#include "PhysicalLayers.h"
+#include "LayerExit.h"
+
 static void
 shade(const uniform Material *      uniform  me,
             uniform ShadingTLState *uniform  tls,
@@ -96,6 +100,45 @@ shade(const uniform Material *      uniform  me,
     varying DwaBaseParameters params;
     DWABASELAYERABLE_initColorCorrectParameters(&params);
     DWABASE_resolveParameters(me, tls, state, getAttrCastsCaustics(me), &params);
+    if (getAttrPhysicalLayers(me) && isEntering(state) && (getAttrCastsCaustics(me) || !isCausticPath(state))) {
+        LayerInput layers[3];
+        layers[0].mask = evalAttrLayer1Mask(me, tls, state);
+        if (layers[0].mask > 0.f) {
+            layers[0].ior = evalAttrLayer1Ior(me, tls, state);
+            layers[0].roughness = evalAttrLayer1Roughness(me, tls, state);
+            layers[0].anisotropy = evalAttrLayer1Anisotropy(me, tls, state);
+            layers[0].normal = evalAttrLayer1Normal(me, tls, state);
+            layers[0].thickness_mm = evalAttrLayer1ThicknessMm(me, tls, state);
+            layers[0].absorption = evalAttrLayer1Absorption(me, tls, state);
+            layers[0].phase = evalAttrLayer1Phase(me, tls, state);
+            layers[0].scattering = evalAttrLayer1Scattering(me, tls, state);
+        }
+        layers[1].mask = evalAttrLayer2Mask(me, tls, state);
+        if (layers[1].mask > 0.f) {
+            layers[1].ior = evalAttrLayer2Ior(me, tls, state);
+            layers[1].roughness = evalAttrLayer2Roughness(me, tls, state);
+            layers[1].anisotropy = evalAttrLayer2Anisotropy(me, tls, state);
+            layers[1].normal = evalAttrLayer2Normal(me, tls, state);
+            layers[1].thickness_mm = evalAttrLayer2ThicknessMm(me, tls, state);
+            layers[1].absorption = evalAttrLayer2Absorption(me, tls, state);
+            layers[1].phase = evalAttrLayer2Phase(me, tls, state);
+            layers[1].scattering = evalAttrLayer2Scattering(me, tls, state);
+        }
+        layers[2].mask = evalAttrLayer3Mask(me, tls, state);
+        if (layers[2].mask > 0.f) {
+            layers[2].ior = evalAttrLayer3Ior(me, tls, state);
+            layers[2].roughness = evalAttrLayer3Roughness(me, tls, state);
+            layers[2].anisotropy = evalAttrLayer3Anisotropy(me, tls, state);
+            layers[2].normal = evalAttrLayer3Normal(me, tls, state);
+            layers[2].thickness_mm = evalAttrLayer3ThicknessMm(me, tls, state);
+            layers[2].absorption = evalAttrLayer3Absorption(me, tls, state);
+            layers[2].phase = evalAttrLayer3Phase(me, tls, state);
+            layers[2].scattering = evalAttrLayer3Scattering(me, tls, state);
+        }
+        const uniform DwaBaseLabels* uniform labels = (const uniform DwaBaseLabels* uniform) getLabelsDataPtr(me);
+        if (resolvePhysicalLayers(bsdfBuilder, tls, state, params, layers, labels,
+                                  getAttrLayerWalk(me) && !dwaBase->mUParams.mThinGeometry)) return;
+    }
     params.mPolishedPigment = getAttrPolishedPigment(me) && !getAttrClearcoatDarkening(me);
     DWABASE_createLobes(me, tls, state, bsdfBuilder, &params, &dwaBase->mUParams);
 }

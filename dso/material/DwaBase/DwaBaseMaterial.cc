@@ -12,6 +12,7 @@
 #include <moonray/rendering/shading/MaterialApi.h>
 
 #include <string>
+#include "LayerWalk.h"
 
 using namespace scene_rdl2::math;
 using namespace moonray::shading;
@@ -156,6 +157,9 @@ DwaBaseMaterial::update()
     }
 }
 
+#include "PhysicalLayers.h"
+#include "LayerExit.h"
+
 void
 DwaBaseMaterial::shade(const Material* self,
                        moonray::shading::TLState *tls,
@@ -169,6 +173,44 @@ DwaBaseMaterial::shade(const Material* self,
     initColorCorrectParameters(params);
 
     me->resolveParameters(tls, state, me->get(attrCastsCaustics), params);
+    if (me->get(attrPhysicalLayers) && state.isEntering() && (me->get(attrCastsCaustics) || !state.isCausticPath())) {
+        LayerInput layers[3];
+        layers[0].mask = evalFloat(me, attrLayer1Mask, tls, state);
+        if (layers[0].mask > 0.f) {
+            layers[0].ior = evalFloat(me, attrLayer1Ior, tls, state);
+            layers[0].roughness = evalFloat(me, attrLayer1Roughness, tls, state);
+            layers[0].anisotropy = evalFloat(me, attrLayer1Anisotropy, tls, state);
+            layers[0].normal = evalVec3f(me, attrLayer1Normal, tls, state);
+            layers[0].thickness_mm = evalFloat(me, attrLayer1ThicknessMm, tls, state);
+            layers[0].absorption = evalColor(me, attrLayer1Absorption, tls, state);
+            layers[0].phase = evalFloat(me, attrLayer1Phase, tls, state);
+            layers[0].scattering = evalColor(me, attrLayer1Scattering, tls, state);
+        }
+        layers[1].mask = evalFloat(me, attrLayer2Mask, tls, state);
+        if (layers[1].mask > 0.f) {
+            layers[1].ior = evalFloat(me, attrLayer2Ior, tls, state);
+            layers[1].roughness = evalFloat(me, attrLayer2Roughness, tls, state);
+            layers[1].anisotropy = evalFloat(me, attrLayer2Anisotropy, tls, state);
+            layers[1].normal = evalVec3f(me, attrLayer2Normal, tls, state);
+            layers[1].thickness_mm = evalFloat(me, attrLayer2ThicknessMm, tls, state);
+            layers[1].absorption = evalColor(me, attrLayer2Absorption, tls, state);
+            layers[1].phase = evalFloat(me, attrLayer2Phase, tls, state);
+            layers[1].scattering = evalColor(me, attrLayer2Scattering, tls, state);
+        }
+        layers[2].mask = evalFloat(me, attrLayer3Mask, tls, state);
+        if (layers[2].mask > 0.f) {
+            layers[2].ior = evalFloat(me, attrLayer3Ior, tls, state);
+            layers[2].roughness = evalFloat(me, attrLayer3Roughness, tls, state);
+            layers[2].anisotropy = evalFloat(me, attrLayer3Anisotropy, tls, state);
+            layers[2].normal = evalVec3f(me, attrLayer3Normal, tls, state);
+            layers[2].thickness_mm = evalFloat(me, attrLayer3ThicknessMm, tls, state);
+            layers[2].absorption = evalColor(me, attrLayer3Absorption, tls, state);
+            layers[2].phase = evalFloat(me, attrLayer3Phase, tls, state);
+            layers[2].scattering = evalColor(me, attrLayer3Scattering, tls, state);
+        }
+        if (resolvePhysicalLayers(bsdfBuilder, tls, state, params, layers, sLabels,
+                                  me->get(attrLayerWalk) && !dwabase->mUParams.mThinGeometry)) return;
+    }
     params.mPolishedPigment = me->get(attrPolishedPigment) && !me->get(attrClearcoatDarkening);
     me->createLobes(me, tls, state, bsdfBuilder, params, dwabase->mUParams, sLabels);
 }

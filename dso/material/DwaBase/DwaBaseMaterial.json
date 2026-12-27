@@ -26,6 +26,346 @@
         ]
     },
     "attributes": {
+        "attrPhysicalLayers": {
+            "name": "physical_layers",
+            "label": "physical layers",
+            "comment": "Ordered layers over the material. Layer 1 is outside. Use regular clearcoat for the original single coat. Turn that coat off unless you want it below this stack. Swap whole groups including connections to reorder.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Physical layers"
+        },
+        "attrLayerWalk": {
+            "name": "layer_walk",
+            "label": "layer walk",
+            "comment": "Slow quality mode in air for plain diffuse paint (specular and diffuse roughness zero) or rough metal (metallic and specular one, roughness at least 0.1). Uses a stochastic exit table. Glass, subsurface, mixed lobes, buried mirrors and scattering depths above four use fast flux adding.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Physical layers"
+        },
+        "attrLayer1Mask": {
+            "name": "layer_1_mask",
+            "label": "coverage",
+            "comment": "Zero removes this slot, one covers the base.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Ior": {
+            "name": "layer_1_ior",
+            "label": "index of refraction",
+            "comment": "Absolute index, 1 to 3. Use a matching index to remove reflection at a boundary.",
+            "type": "Float",
+            "default": "1.5f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Roughness": {
+            "name": "layer_1_roughness",
+            "label": "roughness",
+            "comment": "Zero for a polished interface, one for maximum blur.",
+            "type": "Float",
+            "default": "0.2f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Anisotropy": {
+            "name": "layer_1_anisotropy",
+            "label": "anisotropy",
+            "comment": "Stretch along the surface tangent or across it.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Normal": {
+            "name": "layer_1_normal",
+            "label": "normal",
+            "comment": "Shading-space normal. Zero inherits the shading normal.",
+            "type": "Vec3f",
+            "default": "Vec3f(0.0f)",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1ThicknessMm": {
+            "name": "layer_1_thickness_mm",
+            "label": "thickness (mm)",
+            "comment": "Physical millimetres. Independent of scene units.",
+            "type": "Float",
+            "default": "0.1f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Absorption": {
+            "name": "layer_1_absorption",
+            "label": "transmission at 1 mm",
+            "comment": "Fraction of each channel remaining after 1 mm. White is clear.",
+            "type": "Rgb",
+            "default": "Rgb(1.0f)",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Phase": {
+            "name": "layer_1_phase",
+            "label": "scatter direction",
+            "comment": "Negative scatters back, positive scatters forward. Range -0.95 to 0.95.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer1Scattering": {
+            "name": "layer_1_scattering",
+            "label": "scattering per mm",
+            "comment": "Scattering coefficients in inverse millimetres. Zero is clear.",
+            "type": "Rgb",
+            "default": "Rgb(0.0f)",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Mask": {
+            "name": "layer_2_mask",
+            "label": "coverage",
+            "comment": "Zero removes this slot, one covers the base.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Ior": {
+            "name": "layer_2_ior",
+            "label": "index of refraction",
+            "comment": "Absolute index, 1 to 3. Use a matching index to remove reflection at a boundary.",
+            "type": "Float",
+            "default": "1.5f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Roughness": {
+            "name": "layer_2_roughness",
+            "label": "roughness",
+            "comment": "Zero for a polished interface, one for maximum blur.",
+            "type": "Float",
+            "default": "0.2f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Anisotropy": {
+            "name": "layer_2_anisotropy",
+            "label": "anisotropy",
+            "comment": "Stretch along the surface tangent or across it.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Normal": {
+            "name": "layer_2_normal",
+            "label": "normal",
+            "comment": "Shading-space normal. Zero inherits the shading normal.",
+            "type": "Vec3f",
+            "default": "Vec3f(0.0f)",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2ThicknessMm": {
+            "name": "layer_2_thickness_mm",
+            "label": "thickness (mm)",
+            "comment": "Physical millimetres. Independent of scene units.",
+            "type": "Float",
+            "default": "0.1f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Absorption": {
+            "name": "layer_2_absorption",
+            "label": "transmission at 1 mm",
+            "comment": "Fraction of each channel remaining after 1 mm. White is clear.",
+            "type": "Rgb",
+            "default": "Rgb(1.0f)",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Phase": {
+            "name": "layer_2_phase",
+            "label": "scatter direction",
+            "comment": "Negative scatters back, positive scatters forward. Range -0.95 to 0.95.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer2Scattering": {
+            "name": "layer_2_scattering",
+            "label": "scattering per mm",
+            "comment": "Scattering coefficients in inverse millimetres. Zero is clear.",
+            "type": "Rgb",
+            "default": "Rgb(0.0f)",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Mask": {
+            "name": "layer_3_mask",
+            "label": "coverage",
+            "comment": "Zero removes this slot, one covers the base.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Ior": {
+            "name": "layer_3_ior",
+            "label": "index of refraction",
+            "comment": "Absolute index, 1 to 3. Use a matching index to remove reflection at a boundary.",
+            "type": "Float",
+            "default": "1.5f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Roughness": {
+            "name": "layer_3_roughness",
+            "label": "roughness",
+            "comment": "Zero for a polished interface, one for maximum blur.",
+            "type": "Float",
+            "default": "0.2f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Anisotropy": {
+            "name": "layer_3_anisotropy",
+            "label": "anisotropy",
+            "comment": "Stretch along the surface tangent or across it.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Normal": {
+            "name": "layer_3_normal",
+            "label": "normal",
+            "comment": "Shading-space normal. Zero inherits the shading normal.",
+            "type": "Vec3f",
+            "default": "Vec3f(0.0f)",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3ThicknessMm": {
+            "name": "layer_3_thickness_mm",
+            "label": "thickness (mm)",
+            "comment": "Physical millimetres. Independent of scene units.",
+            "type": "Float",
+            "default": "0.1f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Absorption": {
+            "name": "layer_3_absorption",
+            "label": "transmission at 1 mm",
+            "comment": "Fraction of each channel remaining after 1 mm. White is clear.",
+            "type": "Rgb",
+            "default": "Rgb(1.0f)",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Phase": {
+            "name": "layer_3_phase",
+            "label": "scatter direction",
+            "comment": "Negative scatters back, positive scatters forward. Range -0.95 to 0.95.",
+            "type": "Float",
+            "default": "0.0f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
+        "attrLayer3Scattering": {
+            "name": "layer_3_scattering",
+            "label": "scattering per mm",
+            "comment": "Scattering coefficients in inverse millimetres. Zero is clear.",
+            "type": "Rgb",
+            "default": "Rgb(0.0f)",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true"
+            }
+        },
         "attrPolishedPigment" : {
             "name": "polished_pigment",
             "label": "polished pigment",

@@ -950,7 +950,7 @@ DWABASE_createLobes(const uniform Material * uniform me,
         if (params->mOuterSpecularRefractiveIndex > 1.f) {
             MirrorBRDF mirror;
             MirrorBRDF_init(mirror, params->mOuterSpecularNormal, params->mOuterSpecularRefractiveIndex, nullptr);
-            BsdfBuilder_addMirrorBRDF(bsdfBuilder, mirror, params->mOuterSpecular, BSDFBUILDER_ADDITIVE,
+            BsdfBuilder_addMirrorBRDF(bsdfBuilder, mirror, params->mOuterSpecular, BSDFBUILDER_UNDER_PREVIOUS,
                                       labels->mOuterSpecular, params->mSpecularLightSet);
         }
     } else if (!isZero(params->mOuterSpecular) && isEntering(state) == true) {
