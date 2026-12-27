@@ -75,6 +75,18 @@
                 "show_clearcoat": "true"
             }
         },
+        "attrClearcoatIorRoughening" : {
+            "name": "clearcoat_ior_roughening",
+            "label": "use IOR for clearcoat roughening",
+            "comment": "scale the blur below a rough clearcoat by refraction at normal incidence. At IOR 1 the coat adds no blur",
+            "type": "Bool",
+            "default": "false",
+            "group": "Clearcoat",
+            "enable if": {
+                "show_clearcoat": "true",
+                "clearcoat_roughening": "true"
+            }
+        },
         "attrClearcoatDarkening" : {
             "name": "clearcoat_darkening",
             "label": "clearcoat darkening",
