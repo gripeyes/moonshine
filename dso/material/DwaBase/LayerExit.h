@@ -2,12 +2,12 @@
 #pragma once
 
 #ifdef ISPC
-extern "C" void dwaResolveLayerExit(uniform float input[], uniform float output[]);
+extern "C" void dwaResolveLayerExit(uniform float input[], uniform float output[], uniform intptr_t coating, uniform intptr_t base);
 #define EXIT_UNIFORM uniform
 static inline bool
 resolvePhysicalLayers(BsdfBuilder &builder, uniform ShadingTLState *uniform tls,
              const State &state, const DwaBaseParameters &p, LayerInput layers[],
-             const uniform DwaBaseLabels *uniform labels, varying bool quality)
+             const uniform DwaBaseLabels *uniform labels, varying bool quality, intptr_t base)
 {
     const Vec3f n = getN(state), wo = getWo(asAnIntersection(state));
     const Vec2f minimum = getMinRoughness(state);
@@ -17,14 +17,15 @@ resolvePhysicalLayers(BsdfBuilder &builder, uniform ShadingTLState *uniform tls,
     const bool volume = !isBlack(p.mScatteringRadius) || !isBlack(p.mDiffuseTransmission);
 #else
 extern "C" void
-dwaResolveLayerExit(float input[], float output[])
+dwaResolveLayerExit(float input[], float output[], intptr_t coating, intptr_t base)
 {
-    layer_walk::resolve(input, output, input[14] > 0.f ? 4096 : 0);
+    layer_walk::resolve(input, output, input[14] > 0.f ? 4096 : 0,
+        reinterpret_cast<const film::Interface*>(coating), reinterpret_cast<const float*>(base));
 }
 #define EXIT_UNIFORM
 static inline bool
 resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
-             const ispc::DwaBaseParameters &p, LayerInput layers[], const ispc::DwaBaseLabels &labels, bool quality)
+             const ispc::DwaBaseParameters &p, LayerInput layers[], const ispc::DwaBaseLabels &labels, bool quality, intptr_t base)
 {
     const Vec3f n = state.getN(), wo = state.getWo();
     const Vec2f minimum = state.getMinRoughness();
@@ -57,13 +58,14 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
     input[12] = metal ? 1.f : 0.f;
     input[13] = p.mRoughness;
     input[31] = dp.x; input[47] = dp.y; input[63] = dp.z;
+    intptr_t coating = 0;
     int count = 0;
     float gaps = 1.f;
     for (EXIT_UNIFORM int i = 0; i < 3; ++i) {
         if (layers[i].mask <= 0.f) continue;
         const LayerInput &l = layers[i];
         // Buried mirror events have delta mass, never store them as density.
-        if (!count && l.ior <= 1.f && (l.thickness_mm <= 0.f ||
+        if (!l.film && !count && l.ior <= 1.f && (l.thickness_mm <= 0.f ||
             (l.absorption.r >= 1.f && l.absorption.g >= 1.f && l.absorption.b >= 1.f &&
              l.scattering.r <= 0.f && l.scattering.g <= 0.f && l.scattering.b <= 0.f))) {
             layers[i].mask = 0.f;
@@ -91,6 +93,11 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
         input[k+8] = l.absorption.r; input[k+9] = l.absorption.g; input[k+10] = l.absorption.b;
         input[k+11] = l.scattering.r; input[k+12] = l.scattering.g; input[k+13] = l.scattering.b;
         input[k+14] = l.phase;
+        if (l.film) {
+            input[15] = i+1;
+            coating = l.film;
+            walk = false;
+        }
     }
     if (!count) return false;
     input[14] = walk ? 1.f : 0.f;
@@ -104,7 +111,7 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
         uniform float packed[64];
         for (uniform int j = 0; j < 64; ++j) packed[j] = extract(input[j], lane);
         uniform float * uniform output = (uniform float * uniform)Arena_alloc(tls->mArena, packed[14] > 0.f ? 387*4 : 6*4);
-        dwaResolveLayerExit(packed, output);
+        dwaResolveLayerExit(packed, output, extract(coating,lane), extract(base,lane));
         address = (uniform intptr_t)output;
     }
     uniform float * varying table = (uniform float * varying)address;
@@ -135,7 +142,7 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
 #else
     float fast[6];
     float* table = walk ? getArena(tls)->allocArray<float>(387) : fast;
-    dwaResolveLayerExit(input, table);
+    dwaResolveLayerExit(input, table, coating, base);
     if (!walk) {
         const Color back(table[0],table[1],table[2]);
         if (!isBlack(back)) {

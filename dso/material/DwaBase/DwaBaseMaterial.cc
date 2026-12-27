@@ -210,12 +210,12 @@ dwaFilmTable(intptr_t material, intptr_t arena, int metal, float nm, float ior,
 {
     const FilmCache* cache = reinterpret_cast<const DwaBaseMaterial*>(material)->mFilm.get();
     if (!cache) return 0;
-    if (metal && cache->fixedMetal) return reinterpret_cast<intptr_t>(cache->conductor);
-    if (!metal && cache->fixedGlass && cache->glass.n[0] == ior)
+    if (metal == 1 && cache->fixedMetal && cache->metal.thickness == nm) return reinterpret_cast<intptr_t>(cache->conductor);
+    if (!metal && cache->fixedGlass && cache->glass.thickness == nm && cache->glass.n[0] == ior)
         return reinterpret_cast<intptr_t>(cache->dielectric);
-    film::Medium s = metal ? cache->metal : cache->glass;
+    film::Medium s = metal == 1 ? cache->metal : cache->glass;
     s.thickness = std::clamp(nm,0.f,2000.f);
-    if (!metal) {
+    if (metal != 1) {
         for (auto& n : s.n) n = std::clamp(ior,1.f,10.f);
     } else if (!s.metal) {
         const auto artist = ShaderComplexIor::createComplexIorFromColor(Color(r,g,b),Color(er,eg,eb));
@@ -225,7 +225,15 @@ dwaFilmTable(intptr_t material, intptr_t arena, int metal, float nm, float ior,
             s.k[c] = artist.getAbsorption()[c];
         }
     }
-    auto* out = reinterpret_cast<scene_rdl2::alloc::Arena*>(arena)->allocArray<float>(198);
+    auto* pool = reinterpret_cast<scene_rdl2::alloc::Arena*>(arena);
+    if (metal == 2) {
+        auto* boundary = pool->allocWithArgs<film::Interface>();
+        boundary->medium = s;
+        boundary->matrix = cache->matrix;
+        film::build(s,cache->matrix,boundary->table);
+        return reinterpret_cast<intptr_t>(boundary);
+    }
+    auto* out = pool->allocArray<float>(198);
     film::build(s,cache->matrix,out);
     return reinterpret_cast<intptr_t>(out);
 }
@@ -257,17 +265,20 @@ DwaBaseMaterial::shade(const Material* self,
     const int source = me->get(attrMetalOptics);
     float nm = 0.f;
     if (target && state.isEntering()) nm = clamp(evalFloat(me, attrFilmThicknessNm, tls, state),0.f,2000.f);
-    if (params.mMetallic > 0.f && (source || (target == 1 && nm > 0.f)))
+    if (params.mSpecular > 0.f && params.mMetallic > 0.f && (source || (target == 1 && nm > 0.f)))
         metalTable = filmTable(me,tls,1,target == 1 ? nm : 0.f,1.f,params);
-    if (nm > 0.f && target == 1 && params.mMetallic < 1.f)
+    if (nm > 0.f && target == 1 && params.mMetallic < 1.f && (params.mSpecular > 0.f || params.mTransmission > 0.f))
         glassTable = filmTable(me,tls,0,nm,params.mRefractiveIndex,params);
     if (nm > 0.f && target == 2 && params.mOuterSpecular > 0.f)
         coatTable = filmTable(me,tls,0,nm,params.mOuterSpecularRefractiveIndex,params);
     if (me->get(attrPhysicalLayers) && state.isEntering() && (me->get(attrCastsCaustics) || !state.isCausticPath())) {
         LayerInput layers[3];
+        layers[0].film = 0;
         layers[0].mask = evalFloat(me, attrLayer1Mask, tls, state);
         if (layers[0].mask > 0.f) {
             layers[0].ior = evalFloat(me, attrLayer1Ior, tls, state);
+            if (target == 3 && nm > 0.f)
+                layers[0].film = filmTable(me,tls,2,nm,clamp(layers[0].ior,1.f,3.f),params);
             layers[0].roughness = evalFloat(me, attrLayer1Roughness, tls, state);
             layers[0].anisotropy = evalFloat(me, attrLayer1Anisotropy, tls, state);
             layers[0].normal = evalVec3f(me, attrLayer1Normal, tls, state);
@@ -276,9 +287,12 @@ DwaBaseMaterial::shade(const Material* self,
             layers[0].phase = evalFloat(me, attrLayer1Phase, tls, state);
             layers[0].scattering = evalColor(me, attrLayer1Scattering, tls, state);
         }
+        layers[1].film = 0;
         layers[1].mask = evalFloat(me, attrLayer2Mask, tls, state);
         if (layers[1].mask > 0.f) {
             layers[1].ior = evalFloat(me, attrLayer2Ior, tls, state);
+            if (target == 4 && nm > 0.f)
+                layers[1].film = filmTable(me,tls,2,nm,clamp(layers[1].ior,1.f,3.f),params);
             layers[1].roughness = evalFloat(me, attrLayer2Roughness, tls, state);
             layers[1].anisotropy = evalFloat(me, attrLayer2Anisotropy, tls, state);
             layers[1].normal = evalVec3f(me, attrLayer2Normal, tls, state);
@@ -287,9 +301,12 @@ DwaBaseMaterial::shade(const Material* self,
             layers[1].phase = evalFloat(me, attrLayer2Phase, tls, state);
             layers[1].scattering = evalColor(me, attrLayer2Scattering, tls, state);
         }
+        layers[2].film = 0;
         layers[2].mask = evalFloat(me, attrLayer3Mask, tls, state);
         if (layers[2].mask > 0.f) {
             layers[2].ior = evalFloat(me, attrLayer3Ior, tls, state);
+            if (target == 5 && nm > 0.f)
+                layers[2].film = filmTable(me,tls,2,nm,clamp(layers[2].ior,1.f,3.f),params);
             layers[2].roughness = evalFloat(me, attrLayer3Roughness, tls, state);
             layers[2].anisotropy = evalFloat(me, attrLayer3Anisotropy, tls, state);
             layers[2].normal = evalVec3f(me, attrLayer3Normal, tls, state);
@@ -299,7 +316,7 @@ DwaBaseMaterial::shade(const Material* self,
             layers[2].scattering = evalColor(me, attrLayer3Scattering, tls, state);
         }
         if (resolvePhysicalLayers(bsdfBuilder, tls, state, params, layers, sLabels,
-                                  !metalTable && !glassTable && !coatTable && me->get(attrLayerWalk) && !dwabase->mUParams.mThinGeometry)) return;
+                                  !metalTable && !glassTable && !coatTable && me->get(attrLayerWalk) && !dwabase->mUParams.mThinGeometry, metalTable)) return;
     }
     params.mPolishedPigment = !coatTable && me->get(attrPolishedPigment) && !me->get(attrClearcoatDarkening);
     me->createLobes(me, tls, state, bsdfBuilder, params, dwabase->mUParams, sLabels,

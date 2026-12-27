@@ -4,6 +4,7 @@
 // and Zhao, Position-Free Monte Carlo Simulation for Arbitrary Layered
 // BSDFs (2018), section 5.1. Sample only the buried response. Direct
 // reflections are separate native lobes and must not enter this table.
+#include "FilmOptics.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -23,6 +24,7 @@ struct V {
 };
 using RGB = std::array<double, 3>;
 struct Layer { // outside to inside. Beckmann alpha = rough^2 * (1 +/- aniso), tangent X
+    const film::Interface* coating = nullptr;
     double mask = 0;
     double ior = 1.5, rough = .25, aniso = 0, mm = .1;
     RGB absorb = {}, scatter = {}; // per millimetre
@@ -203,15 +205,15 @@ struct Walk {
 
 // Estimate directional reflectance with the native sampler (including
 // its null events). Smooth interfaces use the exact discrete probability.
-inline double reflected(const Layer &l, V view) {
+inline double reflected(const Layer &l, V view, int channel = 0) {
     using namespace moonray::shading;
     using scene_rdl2::math::Vec3f;
-    if (l.ior == 1)
+    if (!l.coating && l.ior == 1)
         return 0;
     const Vec3f n(l.n.x, l.n.y, l.n.z), wo(view.x, view.y, view.z);
-    DielectricFresnel f(1.f, float(l.ior));
+    DielectricFresnel f(1.f, float(l.ior), l.coating ? l.coating->table : nullptr);
     if (l.rough == 0)
-        return f.eval(float(std::abs(view.dot(l.n)))).r;
+        return f.eval(float(std::abs(view.dot(l.n))))[channel];
     const Vec3f tangent(l.tangent.x, l.tangent.y, l.tangent.z);
     AnisoCookTorranceBsdfLobe lobe(n, tangent, float(std::min(1., l.rough * std::sqrt(1 + l.aniso))),
                                    float(std::min(1., l.rough * std::sqrt(1 - l.aniso))));
@@ -225,7 +227,7 @@ inline double reflected(const Layer &l, V view) {
         auto val =
             lobe.sample(slice, (j + .5f) / draws, float(std::fmod((j + .5) * .61803398875, 1.)), wi, pdf);
         if (pdf > 0)
-            sum += val.r / pdf;
+            sum += val[channel] / pdf;
     }
     return std::clamp(sum / draws, 0., 1.);
 }
@@ -234,7 +236,7 @@ inline double reflected(const Layer &l, V view) {
 // a whole column. Evaluate the at most eight choices, skipping empty ones.
 // A black backing isolates backscatter. The difference to the artist's
 // backing is the share available to the original material.
-inline void addColumns(const Layer *films, int count, V wo, const RGB &rho, const double *direct,
+inline void addColumns(const Layer *films, int count, V wo, const RGB &rho, const RGB *direct,
                        const moonray::shading::ConductorFresnel *metal, float *out) {
     for (int bits = 0; bits < (1 << count); ++bits) {
         double probability = 1;
@@ -251,6 +253,15 @@ inline void addColumns(const Layer *films, int count, V wo, const RGB &rho, cons
             for (int k = 0; k < 3; k++)
                 out[k + 3] += float(probability);
             continue;
+        }
+        float buried[3] = {};
+        for (int j=1; j<size; ++j) {
+            const Layer& layer = films[slots[j]];
+            if (!layer.coating) continue;
+            auto medium = layer.coating->medium;
+            medium.incident = films[slots[j-1]].ior;
+            const double cosI = std::sqrt(std::max(0.,1.-(1.-wo.z*wo.z)/(medium.incident*medium.incident)));
+            film::build(medium,layer.coating->matrix,buried,cosI);
         }
         for (int k = 0; k < 3; k++) {
             // The native metal is evaluated at the exterior angle. Undo
@@ -272,7 +283,7 @@ inline void addColumns(const Layer *films, int count, V wo, const RGB &rho, cons
                 const double r = optical / (2 + optical);
                 const double t = std::exp(-std::min(depth, 90.));
                 const double f = (eta - 1) / (eta + 1);
-                const double front = j ? f * f : direct[slots[j]];
+                const double front = j ? (l.coating ? buried[k] : f * f) : direct[slots[j]][k];
                 const double escape = metal ? 1. : std::min(1., (1. - f * f) / (eta * eta));
                 auto add = [&](double base) {
                     const double slab =
@@ -294,7 +305,8 @@ inline void addColumns(const Layer *films, int count, V wo, const RGB &rho, cons
 // allocation or random state escapes this shading point. Fields 0..15
 // describe N, view, base reflectivity, edge tint, metal, roughness.
 // Each slot then has 16 floats. The last three output values are flux.
-inline void resolve(const float *in, float *table, int samples = 4096) {
+inline void resolve(const float *in, float *table, int samples = 4096,
+                    const film::Interface* coating = nullptr, const float* base = nullptr) {
     using moonray::shading::ShaderComplexIor;
     using scene_rdl2::math::Color;
     using scene_rdl2::math::Vec3f;
@@ -308,7 +320,7 @@ inline void resolve(const float *in, float *table, int samples = 4096) {
     const V dp = local(tangent);
     const Color rho(in[6], in[7], in[8]), edge(in[9], in[10], in[11]);
     const auto ior = ShaderComplexIor::createComplexIorFromColor(in[12] > 0 ? rho : Color(.5f), edge);
-    const moonray::shading::ConductorFresnel metal(ior.getEta(), ior.getAbsorption());
+    const moonray::shading::ConductorFresnel metal(ior.getEta(), ior.getAbsorption(), base);
     Mat mat;
     mat.metal = in[12] > 0 ? &metal : nullptr;
     mat.rough = in[13];
@@ -320,6 +332,7 @@ inline void resolve(const float *in, float *table, int samples = 4096) {
         if (!(p[0] > 0))
             continue;
         auto &l = films[count++];
+        if (in[15] == i+1) l.coating = coating;
         l.mask = std::min(1.f, p[0]);
         l.ior = std::clamp(p[1], 1.f, 3.f);
         l.rough = std::clamp(p[2], 0.f, 1.f);
@@ -335,11 +348,15 @@ inline void resolve(const float *in, float *table, int samples = 4096) {
         }
         l.g = std::clamp(p[14], -.95f, .95f);
     }
-    double direct[3] = {}, available = 1, gaps = 1;
+    RGB direct[3] = {};
+    double available = 1, gaps = 1;
     for (int i = 0; i < count; ++i) {
-        if (gaps > 0)
-            direct[i] = reflected(films[i], wo);
-        available -= gaps * films[i].mask * direct[i];
+        if (gaps > 0) {
+            direct[i].fill(reflected(films[i],wo));
+            if (films[i].coating)
+                for (int k=1;k<3;++k) direct[i][k] = reflected(films[i],wo,k);
+        }
+        available -= gaps * films[i].mask * direct[i][0];
         gaps *= 1 - films[i].mask;
     }
     if (!samples) {
