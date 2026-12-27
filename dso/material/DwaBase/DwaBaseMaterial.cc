@@ -37,6 +37,9 @@ collectAttributeKeys()
     keys.mFuzzAlbedo                    = attrFuzzAlbedo;
     keys.mFuzzRoughness                 = attrFuzzRoughness;
     keys.mUseLtcSheen        = attrUseLtcSheen;
+    keys.mFuzzStructure                 = attrFuzzStructure;
+    keys.mFuzzDensity                   = attrFuzzDensity;
+    keys.mFuzzThreadAngle               = attrFuzzThreadAngle;
     keys.mFuzzUseAbsorbingFibers        = attrFuzzUseAbsorbingFibers;
     keys.mFuzzNormal                    = attrFuzzNormal;
     keys.mFuzzNormalDial                = attrFuzzNormalDial;

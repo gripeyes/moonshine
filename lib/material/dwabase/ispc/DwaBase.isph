@@ -248,6 +248,9 @@ struct DwaBaseAttributeFuncs
     uniform intptr_t mEvalAttrFuzzAlbedo;
     uniform intptr_t mEvalAttrFuzzRoughness;
     uniform intptr_t mGetAttrUseLtcSheen;
+    uniform intptr_t mGetAttrFuzzStructure;
+    uniform intptr_t mEvalAttrFuzzDensity;
+    uniform intptr_t mEvalAttrFuzzThreadAngle;
     uniform intptr_t mGetAttrFuzzUseAbsorbingFibers;
     uniform intptr_t mEvalAttrFuzzNormalDial;
 
@@ -569,6 +572,9 @@ DWABASE_initDwaBaseAttributeFuncs(uniform DwaBaseAttributeFuncs &fns)
     fns.mEvalAttrFuzzAlbedo                     = 0;
     fns.mEvalAttrFuzzRoughness                  = 0;
     fns.mGetAttrUseLtcSheen          = 0;
+    fns.mGetAttrFuzzStructure                   = 0;
+    fns.mEvalAttrFuzzDensity                    = 0;
+    fns.mEvalAttrFuzzThreadAngle                = 0;
     fns.mGetAttrFuzzUseAbsorbingFibers          = 0;
     fns.mEvalAttrFuzzNormalDial                 = 0;
 

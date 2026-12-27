@@ -241,6 +241,9 @@ struct DwaBaseParameters
     Color mFuzzAlbedo;
     float mFuzzRoughness;
     bool mUseLtcSheen;
+    int mFuzzStructure;
+    float mFuzzDensity;
+    float mFuzzThreadAngle;
     bool  mFuzzUseAbsorbingFibers;
     Vec3f mFuzzNormal;
     float mFuzzNormalDial;

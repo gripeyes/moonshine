@@ -675,6 +675,9 @@ resolveFuzzParams(const uniform DwaBase * uniform dwaBase,
         }
 
         params->mUseLtcSheen = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrUseLtcSheen, me, false);
+        params->mFuzzStructure = GETINTATTR(dwaBase->mAttrFuncs.mGetAttrFuzzStructure, me, 0);
+        params->mFuzzDensity = max(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrFuzzDensity, me, tls, state, 1.0f), 0.0f);
+        params->mFuzzThreadAngle = EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrFuzzThreadAngle, me, tls, state, 0.0f);
         params->mFuzzUseAbsorbingFibers = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrFuzzUseAbsorbingFibers, me, false);
     }
 }

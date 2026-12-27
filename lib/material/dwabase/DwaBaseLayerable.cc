@@ -305,17 +305,24 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
 
     // Fuzz
     if (!scene_rdl2::math::isZero(params.mFuzz) && state.isEntering() == true &&
-            (params.mUseLtcSheen || !scene_rdl2::math::isZero(params.mFuzzRoughness))) {
+            (params.mUseLtcSheen || params.mFuzzStructure != 0 || !scene_rdl2::math::isZero(params.mFuzzRoughness))) {
 
         // This mapping for roughness is for backwards compatibility
         // can be removed soon
         moonray::shading::VelvetBRDF fuzz(
                 scene_rdl2::math::asCpp(params.mFuzzNormal),
-                params.mUseLtcSheen ? params.mFuzzRoughness :
+                params.mUseLtcSheen || params.mFuzzStructure != 0 ? params.mFuzzRoughness :
                     scene_rdl2::math::clamp(0.05f + params.mFuzzRoughness, 0.0f, 1.0f),
                 scene_rdl2::math::asCpp(params.mFuzzAlbedo),
                 params.mFuzzUseAbsorbingFibers);
         fuzz.setUseLtc(params.mUseLtcSheen);
+        if (params.mFuzzStructure != 0) {
+            const float angle = params.mFuzzThreadAngle * (scene_rdl2::math::sPi / 180.0f);
+            const scene_rdl2::math::Vec3f u = state.getdPds();
+            fuzz.setStructure(params.mFuzzStructure, params.mFuzzDensity,
+                              u * scene_rdl2::math::cos(angle) +
+                              cross(scene_rdl2::math::asCpp(params.mFuzzNormal), u) * scene_rdl2::math::sin(angle));
+        }
 
         builder.addVelvetBRDF(fuzz,
                               params.mFuzz,

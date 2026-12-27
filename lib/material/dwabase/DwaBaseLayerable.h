@@ -1146,6 +1146,9 @@ public:
         scene_rdl2::math::asCpp(params.mFuzzAlbedo) = scene_rdl2::math::sWhite;
         params.mFuzzUseAbsorbingFibers = false;
         params.mUseLtcSheen = false;
+        params.mFuzzStructure = 0;
+        params.mFuzzDensity = 1.0f;
+        params.mFuzzThreadAngle = 0.0f;
         scene_rdl2::math::asCpp(params.mFuzzNormal) = scene_rdl2::math::Vec3f(0.0f, 0.0f, 0.0f);
 
         // OuterSpecular params

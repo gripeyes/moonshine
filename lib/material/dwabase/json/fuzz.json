@@ -58,6 +58,42 @@
             "group": "Fuzz",
             "enable if": { "show_fuzz": "true" }
         },
+        "attrFuzzStructure": {
+            "name": "fuzz_structure",
+            "label": "fuzz structure",
+            "comment": "Sheen keeps the velvet highlight. Flakes lie flat like graphite or metallic pigment. Threads run along the surface like silk or satin. LTC sheen and absorbing fibers only affect the sheen.",
+            "type": "Int",
+            "flags": "FLAGS_ENUMERABLE",
+            "enum": {
+                "sheen": "0",
+                "flakes": "1",
+                "threads": "2"
+            },
+            "default": "0",
+            "group": "Fuzz",
+            "enable if": { "show_fuzz": "true" }
+        },
+        "attrFuzzDensity": {
+            "name": "fuzz_density",
+            "label": "fuzz density",
+            "comment": "How much of the surface the flakes or threads hide. At 1 about a third still shows through, at 4 almost nothing.",
+            "type": "Float",
+            "default": "1.0f",
+            "flags": "FLAGS_BINDABLE",
+            "group": "Fuzz",
+            "enable if": { "show_fuzz": "true" },
+            "min": "0.0f"
+        },
+        "attrFuzzThreadAngle": {
+            "name": "fuzz_thread_angle",
+            "label": "fuzz thread angle",
+            "comment": "Direction of the threads in degrees from the U direction. Use a map for woven patterns.",
+            "type": "Float",
+            "default": "0.0f",
+            "flags": "FLAGS_BINDABLE",
+            "group": "Fuzz",
+            "enable if": { "show_fuzz": "true" }
+        },
         "attrFuzzUseAbsorbingFibers": {
             "name": "use_absorbing_fuzz_fibers",
             "label": "use absorbing fuzz fibers",

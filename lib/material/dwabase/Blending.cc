@@ -103,6 +103,9 @@ void blendFuzzParams(const ispc::BlendColorSpace colorSpace,
                                                            asCpp(params1.mFuzzNormal),
                                                            mask));
             params.mUseLtcSheen = mask < 0.5f ? params0.mUseLtcSheen : params1.mUseLtcSheen;
+            params.mFuzzStructure = mask < 0.5f ? params0.mFuzzStructure : params1.mFuzzStructure;
+            params.mFuzzDensity = lerp(params0.mFuzzDensity, params1.mFuzzDensity, mask);
+            params.mFuzzThreadAngle = mask < 0.5f ? params0.mFuzzThreadAngle : params1.mFuzzThreadAngle;
             params.mFuzzUseAbsorbingFibers = (params0.mFuzzUseAbsorbingFibers ||
                                               params1.mFuzzUseAbsorbingFibers);
         } else if (!isZero(params1.mFuzz)) {
@@ -110,12 +113,18 @@ void blendFuzzParams(const ispc::BlendColorSpace colorSpace,
             asCpp(params.mFuzzNormal) = asCpp(params1.mFuzzNormal);
             asCpp(params.mFuzzAlbedo) = asCpp(params1.mFuzzAlbedo);
             params.mUseLtcSheen = params1.mUseLtcSheen;
+            params.mFuzzStructure = params1.mFuzzStructure;
+            params.mFuzzDensity = params1.mFuzzDensity;
+            params.mFuzzThreadAngle = params1.mFuzzThreadAngle;
             params.mFuzzUseAbsorbingFibers = params1.mFuzzUseAbsorbingFibers;
         } else { // params0.mFuzz != 0.0f
             params.mFuzzRoughness = params0.mFuzzRoughness;
             asCpp(params.mFuzzNormal) = asCpp(params0.mFuzzNormal);
             asCpp(params.mFuzzAlbedo) = asCpp(params0.mFuzzAlbedo);
             params.mUseLtcSheen = params0.mUseLtcSheen;
+            params.mFuzzStructure = params0.mFuzzStructure;
+            params.mFuzzDensity = params0.mFuzzDensity;
+            params.mFuzzThreadAngle = params0.mFuzzThreadAngle;
             params.mFuzzUseAbsorbingFibers = params0.mFuzzUseAbsorbingFibers;
         }
     }

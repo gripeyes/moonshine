@@ -858,18 +858,25 @@ DWABASE_createOpticalLobes(const uniform Material * uniform me,
 
     // Fuzz
     if (!isZero(params->mFuzz) && isEntering(state) == true &&
-            (params->mUseLtcSheen || !isZero(params->mFuzzRoughness))) {
+            (params->mUseLtcSheen || params->mFuzzStructure != 0 || !isZero(params->mFuzzRoughness))) {
 
         // This mapping for roughness is for backwards compatibility
         // can be removed soon
         VelvetBRDF fuzz;
         VelvetBRDF_init(fuzz,
                         params->mFuzzNormal,
-                        params->mUseLtcSheen ? params->mFuzzRoughness :
+                        params->mUseLtcSheen || params->mFuzzStructure != 0 ? params->mFuzzRoughness :
                             clamp(0.05f + params->mFuzzRoughness, 0.0f, 1.0f),
                         params->mFuzzAlbedo,
                         params->mFuzzUseAbsorbingFibers);
         fuzz.mUseLtc = params->mUseLtcSheen;
+        if (params->mFuzzStructure != 0) {
+            const float angle = params->mFuzzThreadAngle * (sPi / 180.0f);
+            const Vec3f u = getdPds(state);
+            fuzz.mStructure = params->mFuzzStructure;
+            fuzz.mDensity = params->mFuzzDensity;
+            fuzz.mTangent = u * cos(angle) + cross(params->mFuzzNormal, u) * sin(angle);
+        }
 
         BsdfBuilder_addVelvetBRDF(bsdfBuilder,
                                   fuzz,
@@ -1545,6 +1552,9 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     params->mFuzzRoughness = 0.0f;
     params->mFuzzAlbedo = sWhite;
     params->mUseLtcSheen = false;
+    params->mFuzzStructure = 0;
+    params->mFuzzDensity = 1.0f;
+    params->mFuzzThreadAngle = 0.0f;
     params->mFuzzUseAbsorbingFibers = false;
     params->mFuzzNormal = Vec3f_ctor(0.0f, 0.0f, 0.0f);
 
