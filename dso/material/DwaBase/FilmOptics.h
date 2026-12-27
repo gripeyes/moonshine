@@ -41,30 +41,41 @@ inline double power(double mu, double nm, const Medium& s, Complex n)
     return .5*(rs+rp);
 }
 
-inline void build(const Medium& s, const Matrix& matrix, float* table)
+struct Interface {
+    float table[198];
+    Medium medium;
+    Matrix matrix;
+};
+
+// A buried boundary needs only the internal direction of this column.
+inline void build(const Medium& s, const Matrix& matrix, float* table, double direction = -1)
 {
     static constexpr double data[][14] = {
 #include "FilmData.inc"
     };
     constexpr double xyz[3][3] = {{3.2404542,-1.5371385,-.4985314},
         {-.969266,1.8760108,.041556},{.0556434,-.2040259,1.0572252}};
-    double weight[81][3], white[3] = {};
-    for (int j=0;j<81;++j) for (int c=0;c<3;++c) {
+    // Integrate narrow resonances on the original 1 nm grid. Direct RGB
+    // and dielectric materials have no measured spectral dispersion.
+    const int stride = s.metal >= 2 && s.thickness > 0 ? 1 : 5;
+    const int samples = 400/stride+1;
+    double weight[401][3], white[3] = {};
+    for (int j=0;j<samples;++j) for (int c=0;c<3;++c) {
         double w = 0;
         for (int r=0;r<3;++r) for (int i=0;i<3;++i)
-            w += matrix.m[c][r]*xyz[r][i]*data[j][1+i];
+            w += matrix.m[c][r]*xyz[r][i]*data[j*stride][1+i];
         weight[j][c] = w;
         white[c] += w;
     }
-    std::fill_n(table+195,3,0.f);
+    if (direction < 0) std::fill_n(table+195,3,0.f);
     for (int i=0;i<=64;++i) {
-        const double mu = i/64.;
+        const double mu = direction < 0 ? i/64. : direction;
         double sum[3] = {};
         if (s.metal < 2 && s.thickness == 0) {
             for (int c=0;c<3;++c)
                 sum[c] = white[c]*power(mu,550,s,{s.n[c],s.k[c]});
-        } else for (int j=0;j<81;++j) {
-            const double *d = data[j];
+        } else for (int j=0;j<samples;++j) {
+            const double *d = data[j*stride];
             if (s.metal == 1) {
                 for (int c=0;c<3;++c)
                     sum[c] += weight[j][c]*power(mu,d[0],s,{s.n[c],s.k[c]});
@@ -83,6 +94,7 @@ inline void build(const Medium& s, const Matrix& matrix, float* table)
                 table[195+c] += ((3*i-2)*table[3*i-3+c]+(3*i-1)*table[3*i+c])/(3.f*64*64);
             }
         }
+        if (direction >= 0) return;
     }
 }
 }

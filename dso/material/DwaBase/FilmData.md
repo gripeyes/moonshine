@@ -44,4 +44,4 @@ both endpoints.
 [cu]: https://github.com/polyanskiy/refractiveindex.info-database/blob/e6d15e364f70de1cad8a96a20f75689f2fba8b21/database/data/main/Cu/nk/Johnson.yml
 [fe]: https://github.com/polyanskiy/refractiveindex.info-database/blob/e6d15e364f70de1cad8a96a20f75689f2fba8b21/database/data/main/Fe/nk/Johnson.yml
 [al]: https://github.com/polyanskiy/refractiveindex.info-database/blob/e6d15e364f70de1cad8a96a20f75689f2fba8b21/database/data/main/Al/nk/McPeak.yml
-FilmData.inc retains every fifth wavelength, in order nm X Y Z and n,k for Au Ag Cu Fe Al.
+FilmData.inc retains the full 1 nm sampling, in order nm X Y Z and n,k for Au Ag Cu Fe Al.
