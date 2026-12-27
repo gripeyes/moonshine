@@ -71,7 +71,7 @@ sample(const uniform Map* uniform map, uniform ShadingTLState* uniform tls, cons
                                      data.mTriplanarTextures,
                                      data.mTransitionWidthPower,
                                      normal, pos, pos_ddx, pos_ddy, pos_ddz,
-                                     blending, tx);
+                                     blending, tx, data.mHexTiling);
 
     // Blend directions
     const Col4f result =

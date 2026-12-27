@@ -3,6 +3,7 @@
 
 //
 #include "TriplanarTexture.h"
+#include "HexTiling.h"
 #include "ProjectionUtil.h"
 #include <scene_rdl2/render/util/Random.h>
 
@@ -293,8 +294,10 @@ updateTriplanarMap(scene_rdl2::rdl2::Shader* map,
                    scene_rdl2::rdl2::ShaderLogEventRegistry& logEventRegistry,
                    ispc::PROJECTION_TriplanarData& outputIspcData,
                    std::array<std::unique_ptr<projection::TriplanarTexture>, 6>& outputTriplanarTextures,
-                   std::unique_ptr<moonray::shading::Xform>& outputProjectorXform)
+                   std::unique_ptr<moonray::shading::Xform>& outputProjectorXform,
+                   const ispc::PROJECTION_HexTiling& hexTiling)
 {
+    outputIspcData.mHexTiling = hexTiling;
     scene_rdl2::util::Random rand(randomSeed);
 
     // Construct texture objects for each face of the projection
@@ -306,7 +309,7 @@ updateTriplanarMap(scene_rdl2::rdl2::Shader* map,
                                                            sourceColorSpace,
                                                            map->get(faceAttrs.mTextureAttrs[i]),
                                                            map->get(faceAttrs.mActiveAttrs[i]),
-                                                           map->get(faceAttrs.mWrapAttrs[i]),
+                                                           hexTiling.mEnabled || map->get(faceAttrs.mWrapAttrs[i]),
                                                            map->get(faceAttrs.mInvSAttrs[i]),
                                                            map->get(faceAttrs.mInvTAttrs[i]),
                                                            map->get(faceAttrs.mSwapSTAttrs[i]),
@@ -352,6 +355,70 @@ updateTriplanarMap(scene_rdl2::rdl2::Shader* map,
     }
 }
 
+namespace {
+
+// Look up the three hexagonal pieces around a point on a cube face.
+// The derivatives follow the texture, whose t axis points down.
+template <typename Blend> void
+sampleHexTiles(TriplanarTexture& texture, const ispc::PROJECTION_HexTiling& hex, int cubeface,
+               const Vec2f& st, Vec3f dUdx, Vec3f dUdy,
+               moonray::shading::TLState* tls, const moonray::shading::State& state, const Blend& blend)
+{
+    dUdx.y = -dUdx.y;
+    dUdy.y = -dUdy.y;
+    dUdx = transformVector(texture.m2DXform, dUdx);
+    dUdy = transformVector(texture.m2DXform, dUdy);
+
+    HexTile tiles[3];
+    hexTiles(st.x, st.y, hex.mSeed + cubeface, hex.mRotation, hex.mOffset,
+             clamp(hex.mFalloff, 0.001f, 0.999f), tiles);
+    for (const HexTile& tile : tiles) {
+        if (tile.weight <= 0.f) continue;
+        float derivatives[4] = {
+            tile.cosine * dUdx.x - tile.sine * dUdx.y, tile.sine * dUdx.x + tile.cosine * dUdx.y,
+            tile.cosine * dUdy.x - tile.sine * dUdy.y, tile.sine * dUdy.x + tile.cosine * dUdy.y };
+        blend(tile, texture.sample(Vec2f(tile.s, tile.t), derivatives, tls, state));
+    }
+}
+
+// Blend the slopes of the pieces in the tangent plane of the cube face.
+Vec3f
+sampleHexNormal(TriplanarTexture& texture, const ispc::PROJECTION_HexTiling& hex, int cubeface, bool encoded,
+                const Vec2f& st, const Vec3f& dUdx, const Vec3f& dUdy,
+                moonray::shading::TLState* tls, const moonray::shading::State& state, float& normalLength)
+{
+    // Rotation and flips of the 2D transform, without its scale
+    const Vec3f a = transformVector(texture.m2DXform, Vec3f(1.f, 0.f, 0.f));
+    const Vec3f b = transformVector(texture.m2DXform, Vec3f(0.f, 1.f, 0.f));
+    const float scaleS = 1.f / scene_rdl2::math::sqrt(a.x * a.x + b.x * b.x);
+    const float scaleT = 1.f / scene_rdl2::math::sqrt(a.y * a.y + b.y * b.y);
+
+    float slopeS = 0.f, slopeT = 0.f;
+    normalLength = 0.f;
+    sampleHexTiles(texture, hex, cubeface, st, dUdx, dUdy, tls, state, [&](const HexTile& tile, const Color& tx) {
+        const Vec3f n = encoded ? 2.f * Vec3f(tx.r, tx.g, tx.b) - Vec3f(1.f) : Vec3f(tx.r, tx.g, tx.b);
+        normalLength += tile.weight * length(n);
+        const float side = scene_rdl2::math::max(scene_rdl2::math::abs(n.x), scene_rdl2::math::abs(n.y));
+        const float z = scene_rdl2::math::max(scene_rdl2::math::max(n.z, side / 128.f), 1.e-6f);
+        const float s = tile.weight * n.x / z, t = -tile.weight * n.y / z;
+        slopeS += tile.cosine * s + tile.sine * t;
+        slopeT += tile.cosine * t - tile.sine * s;
+    });
+    slopeS *= scaleS;
+    slopeT *= scaleT;
+    return normalize(Vec3f(a.x * slopeS + a.y * slopeT, -(b.x * slopeS + b.y * slopeT), 1.f));
+}
+
+} // namespace
+
+// Only the face on the side of the normal is blended in, the opposite one needs no lookup.
+static bool
+isTriplanarFaceSeen(int cubeface, const Vec3f& normal)
+{
+    const int axis = cubeface % 3;
+    return (normal[axis] > 0.f) == (cubeface < 3);
+}
+
 void
 fillTriplanarTextures(moonray::shading::TLState* tls,
                       const moonray::shading::State& state, 
@@ -364,7 +431,8 @@ fillTriplanarTextures(moonray::shading::TLState* tls,
                       const Vec3f& pos_ddy,
                       const Vec3f& pos_ddz,
                       Vec3f& outputBlending,
-                      Color* outputColors)
+                      Color* outputColors,
+                      const ispc::PROJECTION_HexTiling& hexTiling)
 {
     outputBlending = calculateTriplanarBlending(normal,
                                                 transitionWidthPower);
@@ -377,7 +445,8 @@ fillTriplanarTextures(moonray::shading::TLState* tls,
     for (size_t cubeface = 0; cubeface < 6; ++cubeface) {
         outputColors[cubeface] = Color(0.f, 0.f, 0.f);
 
-        if  (((cubeface == 0 || cubeface == 3) && (outputBlending.x < BLEND_EPSILON)) ||
+        if  (!isTriplanarFaceSeen(cubeface, normal) ||
+             ((cubeface == 0 || cubeface == 3) && (outputBlending.x < BLEND_EPSILON)) ||
              ((cubeface == 1 || cubeface == 4) && (outputBlending.y < BLEND_EPSILON)) ||
              ((cubeface == 2 || cubeface == 5) && (outputBlending.z < BLEND_EPSILON))) continue;
 
@@ -391,6 +460,12 @@ fillTriplanarTextures(moonray::shading::TLState* tls,
         const int index = textureIndices[cubeface];
         const Xform3f &xform = outputTriplanarTextures[index]->m2DXform;
         U = transformPoint(xform, U);
+        if (hexTiling.mEnabled) {
+            TriplanarTexture& texture = *outputTriplanarTextures[index];
+            sampleHexTiles(texture, hexTiling, cubeface, Vec2f(U.x + 0.5f, U.y + 0.5f), dUdx, dUdy, tls, state,
+                           [&](const HexTile& tile, const Color& tx) { outputColors[cubeface] += tile.weight * tx; });
+            continue;
+        }
         dUdx = transformVector(xform, dUdx);
         dUdy = transformVector(xform, dUdy);
 
@@ -422,7 +497,8 @@ fillTriplanarNormalTextures(const int normalMapEncoding,
                             const Vec3f& pos_ddz,
                             Vec3f& outputBlending,
                             Vec3f* outputNormals,
-                            float* outputNormalLengths)
+                            float* outputNormalLengths,
+                            const ispc::PROJECTION_HexTiling& hexTiling)
 {
     outputBlending = calculateTriplanarBlending(normal,
                                                 transitionWidthPower);
@@ -434,7 +510,8 @@ fillTriplanarNormalTextures(const int normalMapEncoding,
     // show no difference with r_diff.
     for (size_t cubeface = 0; cubeface < 6; ++cubeface) {
         outputNormals[cubeface] = normal;
-        if  (((cubeface == 0 || cubeface == 3) && (outputBlending.x < BLEND_EPSILON)) ||
+        if  (!isTriplanarFaceSeen(cubeface, normal) ||
+             ((cubeface == 0 || cubeface == 3) && (outputBlending.x < BLEND_EPSILON)) ||
              ((cubeface == 1 || cubeface == 4) && (outputBlending.y < BLEND_EPSILON)) ||
              ((cubeface == 2 || cubeface == 5) && (outputBlending.z < BLEND_EPSILON))) {
             // Initialize value to state normal length so we don't get NaNs.
@@ -452,6 +529,7 @@ fillTriplanarNormalTextures(const int normalMapEncoding,
         const int index = textureIndices[cubeface];
         const Xform3f &xform = outputTriplanarTextures[index]->m2DXform;
         U = transformPoint(xform, U);
+        const Vec3f faceDx = dUdx, faceDy = dUdy;
         dUdx = transformVector(xform, dUdx);
         dUdy = transformVector(xform, dUdy);
 
@@ -465,17 +543,24 @@ fillTriplanarNormalTextures(const int normalMapEncoding,
         derivatives[3] = dUdy.y; // dtdy
 
         // Sample the texture
-        Color tx = outputTriplanarTextures[index]->sample(st, derivatives, tls, state);
+        Vec3f tNormal;
+        TriplanarTexture& texture = *outputTriplanarTextures[index];
+        if (hexTiling.mEnabled && texture.mActive && texture.mValid) {
+            tNormal = sampleHexNormal(texture, hexTiling, cubeface, normalMapEncoding == 0, st, faceDx, faceDy,
+                                      tls, state, outputNormalLengths[cubeface]);
+        } else {
+            Color tx = texture.sample(st, derivatives, tls, state);
 
-        Vec3f tNormal =  Vec3f(tx.r, tx.g, tx.b);
-        outputNormalLengths[cubeface] = length(tNormal);
-
-        // Remap the normals from the texture texture map (which, by default,
-        // are assumed to be in the 0 to 1 range) to the -1 to 1 range.
-        if (normalMapEncoding == 0) { // [0,1]
-            tNormal = 2.0f * Vec3f(tx.r, tx.g, tx.b) - Vec3f(1.0f);
+            tNormal = Vec3f(tx.r, tx.g, tx.b);
             outputNormalLengths[cubeface] = length(tNormal);
-            tNormal = tNormal / outputNormalLengths[cubeface]; // normalize
+
+            // Remap the normals from the texture texture map (which, by default,
+            // are assumed to be in the 0 to 1 range) to the -1 to 1 range.
+            if (normalMapEncoding == 0) { // [0,1]
+                tNormal = 2.0f * Vec3f(tx.r, tx.g, tx.b) - Vec3f(1.0f);
+                outputNormalLengths[cubeface] = length(tNormal);
+                tNormal = tNormal / outputNormalLengths[cubeface]; // normalize
+            }
         }
 
         // projector object-space tangent

@@ -88,7 +88,8 @@ ProjectTriplanarMap_v2::update()
                                    sLogEventRegistry,
                                    mIspc.mTriplanarData,
                                    mTriplanarTextures,
-                                   mProjectorXform);
+                                   mProjectorXform,
+                                   GET_HEX_TILING());
 
     // Use reference space
     if (hasChanged(attrInputSource)) {
@@ -163,7 +164,8 @@ ProjectTriplanarMap_v2::sample(const scene_rdl2::rdl2::Map* self, moonray::shadi
                                       normal,
                                       pos, pos_ddx, pos_ddy, pos_ddz,
                                       blending,
-                                      tx);
+                                      tx,
+                                      me->mIspc.mTriplanarData.mHexTiling);
 
     *sample =
         ((normal.x > 0.0f) ? tx[0] : tx[3]) * blending.x +

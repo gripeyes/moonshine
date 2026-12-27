@@ -95,7 +95,8 @@ ProjectTriplanarNormalMap_v2::update()
                                    sLogEventRegistry,
                                    mIspc.mTriplanarData,
                                    mTriplanarTextures,
-                                   mProjectorXform);
+                                   mProjectorXform,
+                                   GET_HEX_TILING());
 
     // Use reference space
     if (hasChanged(attrInputSource)) {
@@ -183,7 +184,8 @@ ProjectTriplanarNormalMap_v2::sampleNormal(const NormalMap* self,
                                 normal,
                                 pos, pos_ddx, pos_ddy, pos_ddz,
                                 blending,
-                                oNormal, tNormalLength);
+                                oNormal, tNormalLength,
+                                data.mHexTiling);
 
     // Blend directions
     const Vec3f bNormal = ((normal.x > 0.0f) ? oNormal[0] : oNormal[3]) * blending.x +

@@ -66,6 +66,7 @@ target_sources(${component}
 
 set_property(TARGET ${component}
     PROPERTY PUBLIC_HEADER
+        HexTiling.h
         ProjectionUtil.h
         TriplanarTexture.h
 )

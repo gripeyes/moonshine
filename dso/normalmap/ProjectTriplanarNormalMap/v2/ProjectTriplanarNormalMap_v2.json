@@ -4,6 +4,7 @@
     "directives": {
         "include": ["lib/map/projection/json/projection_triplanar.json",
                     "lib/map/projection/json/projection.json",
+                    "lib/map/projection/json/hex_tiling.json",
                     "lib/map/primvar/json/input_source.json"]
     },
     "attributes": {

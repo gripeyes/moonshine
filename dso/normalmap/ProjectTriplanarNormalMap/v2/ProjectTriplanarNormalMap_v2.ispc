@@ -88,7 +88,8 @@ sampleNormal(const uniform NormalMap* uniform map,
                                            pos, pos_ddx, pos_ddy, pos_ddz,
                                            blending,
                                            oNormal,
-                                           tNormalLength);
+                                           tNormalLength,
+                                           data.mHexTiling);
 
     // Blend directions
     const Vec3f bNormal = ((nml.x > 0.0f) ? oNormal[0] : oNormal[3]) * blending.x +

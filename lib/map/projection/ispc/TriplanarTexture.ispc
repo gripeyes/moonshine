@@ -4,6 +4,7 @@
 /// @file Projection.ispc
 
 #include "TriplanarTexture.isph"
+#include "../HexTiling.h"
 
 #define BLEND_EPSILON 0.0005f
 
@@ -112,6 +113,93 @@ PROJECTION_calculateTriplanarBlending(const Vec3f& normal, float twp) {
     return result;
 }
 
+// Look up the three hexagonal pieces around a point on a cube face.
+// The derivatives follow the texture, whose t axis points down.
+static void
+sampleHexTiles(const uniform PROJECTION_TriplanarTexture &texture,
+               const uniform PROJECTION_HexTiling& hex,
+               const uniform int cubeface,
+               const varying Vec2f& st,
+               varying Vec3f dUdx,
+               varying Vec3f dUdy,
+               uniform ShadingTLState* uniform tls,
+               const varying State& state,
+               varying HexTile tiles[3],
+               varying Col4f tx[3])
+{
+    dUdx.y = -dUdx.y;
+    dUdy.y = -dUdy.y;
+    dUdx = transformVector(texture.m2DXform, dUdx);
+    dUdy = transformVector(texture.m2DXform, dUdy);
+
+    hexTiles(st.x, st.y, hex.mSeed + cubeface, hex.mRotation, hex.mOffset,
+             clamp(hex.mFalloff, 0.001f, 0.999f), tiles);
+    for (uniform int i = 0; i < 3; ++i) {
+        tx[i] = Col4f_ctor(0.f);
+        if (tiles[i].weight > 0.f) {
+            const float c = tiles[i].cosine;
+            const float s = tiles[i].sine;
+            float derivatives[4];
+            derivatives[0] = c * dUdx.x - s * dUdx.y;
+            derivatives[1] = s * dUdx.x + c * dUdx.y;
+            derivatives[2] = c * dUdy.x - s * dUdy.y;
+            derivatives[3] = s * dUdy.x + c * dUdy.y;
+            const Vec2f tileSt = Vec2f_ctor(tiles[i].s, tiles[i].t);
+            tx[i] = PROJECTION_sampleTriplanarTexture(texture, tileSt, derivatives, tls, state);
+        }
+    }
+}
+
+// Blend the slopes of the pieces in the tangent plane of the cube face.
+static Vec3f
+sampleHexNormal(const uniform PROJECTION_TriplanarTexture &texture,
+                const uniform PROJECTION_HexTiling& hex,
+                const uniform int cubeface,
+                const varying bool encoded,
+                const varying Vec2f& st,
+                const varying Vec3f& dUdx,
+                const varying Vec3f& dUdy,
+                uniform ShadingTLState* uniform tls,
+                const varying State& state,
+                varying float& normalLength)
+{
+    // Rotation and flips of the 2D transform, without its scale
+    const Vec3f a = transformVector(texture.m2DXform, Vec3f_ctor(1.f, 0.f, 0.f));
+    const Vec3f b = transformVector(texture.m2DXform, Vec3f_ctor(0.f, 1.f, 0.f));
+    const float scaleS = 1.f / sqrt(a.x * a.x + b.x * b.x);
+    const float scaleT = 1.f / sqrt(a.y * a.y + b.y * b.y);
+
+    HexTile tiles[3];
+    Col4f tx[3];
+    sampleHexTiles(texture, hex, cubeface, st, dUdx, dUdy, tls, state, tiles, tx);
+
+    float slopeS = 0.f;
+    float slopeT = 0.f;
+    normalLength = 0.f;
+    for (uniform int i = 0; i < 3; ++i) {
+        Vec3f n = Vec3f_ctor(tx[i].r, tx[i].g, tx[i].b);
+        if (encoded) n = 2.f * n - Vec3f_ctor(1.f, 1.f, 1.f);
+        normalLength += tiles[i].weight * length(n);
+        const float z = max(max(n.z, max(abs(n.x), abs(n.y)) / 128.f), 1.e-6f);
+        const float s = tiles[i].weight * n.x / z;
+        const float t = -tiles[i].weight * n.y / z;
+        slopeS += tiles[i].cosine * s + tiles[i].sine * t;
+        slopeT += tiles[i].cosine * t - tiles[i].sine * s;
+    }
+    slopeS *= scaleS;
+    slopeT *= scaleT;
+    return normalize(Vec3f_ctor(a.x * slopeS + a.y * slopeT, -(b.x * slopeS + b.y * slopeT), 1.f));
+}
+
+// Only the face on the side of the normal is blended in, the opposite one needs no lookup.
+static bool
+isTriplanarFaceSeen(const uniform int cubeface, const varying Vec3f& normal)
+{
+    const uniform int axis = cubeface % 3;
+    const float side = axis == 0 ? normal.x : (axis == 1 ? normal.y : normal.z);
+    return (side > 0.f) == (cubeface < 3);
+}
+
 void
 PROJECTION_fillTriplanarTextures(uniform ShadingTLState* uniform tls,
                                  const varying State& state,
@@ -124,7 +212,8 @@ PROJECTION_fillTriplanarTextures(uniform ShadingTLState* uniform tls,
                                  const varying Vec3f& pos_ddy,
                                  const varying Vec3f& pos_ddz,
                                  varying Vec3f& outputBlending,
-                                 varying Col4f * outputColors)
+                                 varying Col4f * outputColors,
+                                 const uniform PROJECTION_HexTiling& hexTiling)
 {
     outputBlending = PROJECTION_calculateTriplanarBlending(normal,
                                                            transitionWidthPower);
@@ -139,7 +228,8 @@ PROJECTION_fillTriplanarTextures(uniform ShadingTLState* uniform tls,
 
         outputColors[cubeface] = Col4f_ctor(0.f, 0.f, 0.f, 0.f);
 
-        if  (((cubeface == 0 || cubeface == 3) && (outputBlending.x < BLEND_EPSILON)) ||
+        if  (!isTriplanarFaceSeen(cubeface, normal) ||
+             ((cubeface == 0 || cubeface == 3) && (outputBlending.x < BLEND_EPSILON)) ||
              ((cubeface == 1 || cubeface == 4) && (outputBlending.y < BLEND_EPSILON)) ||
              ((cubeface == 2 || cubeface == 5) && (outputBlending.z < BLEND_EPSILON))) continue;
 
@@ -151,6 +241,15 @@ PROJECTION_fillTriplanarTextures(uniform ShadingTLState* uniform tls,
 
         // apply our 2D texture transform, while the center is (0, 0)
         U = transformPoint(triplanarTextures[index].m2DXform, U);
+        if (hexTiling.mEnabled) {
+            HexTile tiles[3];
+            Col4f tx[3];
+            const Vec2f hexSt = Vec2f_ctor(U.x + 0.5f, U.y + 0.5f);
+            sampleHexTiles(triplanarTextures[index], hexTiling, cubeface, hexSt,
+                           dUdx, dUdy, tls, state, tiles, tx);
+            outputColors[cubeface] = tx[0] * tiles[0].weight + tx[1] * tiles[1].weight + tx[2] * tiles[2].weight;
+            continue;
+        }
         dUdx = transformVector(triplanarTextures[index].m2DXform, dUdx);
         dUdy = transformVector(triplanarTextures[index].m2DXform, dUdy);
 
@@ -186,7 +285,8 @@ PROJECTION_fillTriplanarNormalTextures(const int normalMapEncoding,
                                        const varying Vec3f& pos_ddz,
                                        varying Vec3f& outputBlending,
                                        varying Vec3f * outputNormals,
-                                       varying float * outputNormalLengths)
+                                       varying float * outputNormalLengths,
+                                       const uniform PROJECTION_HexTiling& hexTiling)
 {
     outputBlending = PROJECTION_calculateTriplanarBlending(normal,
                                                            transitionWidthPower);
@@ -201,7 +301,8 @@ PROJECTION_fillTriplanarNormalTextures(const int normalMapEncoding,
 
         outputNormals[cubeface] = normal;
 
-        if  (((cubeface == 0 || cubeface == 3) && (outputBlending.x < BLEND_EPSILON)) ||
+        if  (!isTriplanarFaceSeen(cubeface, normal) ||
+             ((cubeface == 0 || cubeface == 3) && (outputBlending.x < BLEND_EPSILON)) ||
              ((cubeface == 1 || cubeface == 4) && (outputBlending.y < BLEND_EPSILON)) ||
              ((cubeface == 2 || cubeface == 5) && (outputBlending.z < BLEND_EPSILON))) {
             // Initialize value to state normal length so we don't get NaNs.
@@ -217,6 +318,8 @@ PROJECTION_fillTriplanarNormalTextures(const int normalMapEncoding,
 
         // apply our 2D texture transform, while the center is (0, 0)
         U = transformPoint(triplanarTextures[index].m2DXform, U);
+        const Vec3f faceDx = dUdx;
+        const Vec3f faceDy = dUdy;
         dUdx = transformVector(triplanarTextures[index].m2DXform, dUdx);
         dUdy = transformVector(triplanarTextures[index].m2DXform, dUdy);
 
@@ -230,18 +333,26 @@ PROJECTION_fillTriplanarNormalTextures(const int normalMapEncoding,
         derivatives[3] = dUdy.y; // dtdy
 
         // Sample the texture
-        Col4f tx = PROJECTION_sampleTriplanarTexture(triplanarTextures[index],
-                                                     st, derivatives, tls, state);
+        Vec3f tNormal;
+        if (hexTiling.mEnabled && triplanarTextures[index].mActive && triplanarTextures[index].mValid) {
+            float normalLength;
+            tNormal = sampleHexNormal(triplanarTextures[index], hexTiling, cubeface, normalMapEncoding == 0,
+                                      st, faceDx, faceDy, tls, state, normalLength);
+            outputNormalLengths[cubeface] = normalLength;
+        } else {
+            Col4f tx = PROJECTION_sampleTriplanarTexture(triplanarTextures[index],
+                                                         st, derivatives, tls, state);
 
-        Vec3f tNormal = Vec3f_ctor(tx.r, tx.g, tx.b);
-        outputNormalLengths[cubeface] = length(tNormal);
-
-        // Remap the normals from the texture texture map (which
-        // are assumed, by default, to be in the 0 to 1 range) to the -1 to 1 range.
-        if (normalMapEncoding == 0) { // [0,1]
-            tNormal = 2.0f * tNormal - Vec3f_ctor(1.0f, 1.0f, 1.0f);
+            tNormal = Vec3f_ctor(tx.r, tx.g, tx.b);
             outputNormalLengths[cubeface] = length(tNormal);
-            tNormal = tNormal / outputNormalLengths[cubeface]; // normalize
+
+            // Remap the normals from the texture texture map (which
+            // are assumed, by default, to be in the 0 to 1 range) to the -1 to 1 range.
+            if (normalMapEncoding == 0) { // [0,1]
+                tNormal = 2.0f * tNormal - Vec3f_ctor(1.0f, 1.0f, 1.0f);
+                outputNormalLengths[cubeface] = length(tNormal);
+                tNormal = tNormal / outputNormalLengths[cubeface]; // normalize
+            }
         }
 
         // projector object-space tangent

@@ -140,6 +140,19 @@ void swizzleTriplanarFace(const scene_rdl2::math::Vec3f &P,
     faceAttrs.mOffsetAttrs = {attrPXOffset, attrPYOffset, attrPZOffset, attrNXOffset, attrNYOffset, attrNZOffset};        \
     faceAttrs.mScaleAttrs = {attrPXScale, attrPYScale, attrPZScale, attrNXScale, attrNYScale, attrNZScale};
 
+inline ispc::PROJECTION_HexTiling
+noHexTiling()
+{
+    ispc::PROJECTION_HexTiling hex;
+    hex.mEnabled = false;
+    hex.mSeed = 0;
+    hex.mRotation = hex.mOffset = hex.mFalloff = 0.f;
+    return hex;
+}
+
+#define GET_HEX_TILING() ispc::PROJECTION_HexTiling { \
+    get(attrHexTiling), get(attrRandomSeed), get(attrHexRotation), get(attrHexOffset), get(attrHexFalloff) }
+
 void updateTriplanarMap(scene_rdl2::rdl2::Shader* map,
                         const ispc::TEXTURE_GammaMode gammaMode,
                         const std::string& sourceColorSpace,
@@ -162,7 +175,8 @@ void updateTriplanarMap(scene_rdl2::rdl2::Shader* map,
                         scene_rdl2::rdl2::ShaderLogEventRegistry& logEventRegistry,
                         ispc::PROJECTION_TriplanarData& outputIspcData,
                         std::array<std::unique_ptr<projection::TriplanarTexture>, 6>& outputTriplanarTextures,
-                        std::unique_ptr<moonray::shading::Xform>& outputProjectorXform);
+                        std::unique_ptr<moonray::shading::Xform>& outputProjectorXform,
+                        const ispc::PROJECTION_HexTiling& hexTiling = noHexTiling());
 
 void fillTriplanarTextures(moonray::shading::TLState* tls,
                            const moonray::shading::State& state, 
@@ -175,7 +189,8 @@ void fillTriplanarTextures(moonray::shading::TLState* tls,
                            const scene_rdl2::math::Vec3f& pos_ddy,
                            const scene_rdl2::math::Vec3f& pos_ddz,
                            scene_rdl2::math::Vec3f& outputBlending,
-                           scene_rdl2::math::Color* outputColors);
+                           scene_rdl2::math::Color* outputColors,
+                           const ispc::PROJECTION_HexTiling& hexTiling = noHexTiling());
 
 void fillTriplanarNormalTextures(const int normalMapEncoding,
                                  moonray::shading::TLState* tls,
@@ -190,7 +205,8 @@ void fillTriplanarNormalTextures(const int normalMapEncoding,
                                  const scene_rdl2::math::Vec3f& pos_ddz,
                                  scene_rdl2::math::Vec3f& outputBlending,
                                  scene_rdl2::math::Vec3f* outputNormals,
-                                 float* outputNormalLengths);
+                                 float* outputNormalLengths,
+                                 const ispc::PROJECTION_HexTiling& hexTiling = noHexTiling());
 
 } // projection
 } // moonshine
