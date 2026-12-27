@@ -311,6 +311,7 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mShowDiffuse;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mAlbedo;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>   mUseEon;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>   mUsePorousDiffuse;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mDiffuseRoughness;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Int>     mSubsurface;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mScatteringColor;

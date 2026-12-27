@@ -309,6 +309,7 @@ struct DwaBaseParameters
     // diffuse params
     Color mAlbedo;
     bool mUseEon;
+    bool mUsePorousDiffuse;
     bool mPolishedPigment;
     float mDiffuseRoughness;
     Color mScatteringRadius;

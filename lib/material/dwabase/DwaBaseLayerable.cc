@@ -214,7 +214,7 @@ addDielectricLobe(moonray::shading::BsdfBuilder &builder,
                     transmissionWeight,
                     primaryIridescence);
 
-            dielectricBSDF.useDirectionalAlbedo(params.mUseEon);
+            dielectricBSDF.useDirectionalAlbedo(params.mUseEon || params.mUsePorousDiffuse);
             builder.addMicrofacetIsotropicBSDF(dielectricBSDF,
                                                weight,
                                                ispc::BSDFBUILDER_PHYSICAL,
@@ -725,6 +725,7 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                                                                 flatness,
                                                                 params.mToonDiffuseParams.mFlatnessFalloff);
             diffuseRefl.setUseEon(params.mUseEon);
+            diffuseRefl.setUsePorous(params.mUsePorousDiffuse);
             if (pigment) {
                 diffuseRefl.setPigmentCoat(params.mOuterSpecularRefractiveIndex, params.mOuterSpecular,
                                            params.mOuterSpecularThickness, asCpp(params.mOuterSpecularAttenuationColor));

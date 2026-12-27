@@ -1765,6 +1765,8 @@ DwaBase::resolveParameters(moonray::shading::TLState *tls,
 
     if (mIspc.mHints.mRequiresDiffuseParams || mIspc.mHints.mRequiresToonDiffuseParams) {
         params.mUseEon = mAttrKeys.mUseEon.isValid() && get(mAttrKeys.mUseEon);
+        params.mUsePorousDiffuse = mAttrKeys.mUsePorousDiffuse.isValid() &&
+                                   get(mAttrKeys.mUsePorousDiffuse);
         params.mDiffuseRoughness = saturate(evalFloat(this, mAttrKeys.mDiffuseRoughness, tls, state));
     }
 

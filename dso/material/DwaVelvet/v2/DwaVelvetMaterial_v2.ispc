@@ -47,6 +47,7 @@ export uniform DwaBaseAttributeFuncs DwaVelvetMaterial_v2_collectAttributeFuncs(
     fns.mGetAttrShowDiffuse                 = (uniform intptr_t) (void*) getAttrShowDiffuse;
     fns.mEvalAttrAlbedo                     = (uniform intptr_t) (void*) evalAttrAlbedo;
     fns.mGetAttrUseEon           = (uniform intptr_t) (void*) getAttrUseEon;
+    fns.mGetAttrUsePorousDiffuse = (uniform intptr_t) (void*) getAttrUsePorousDiffuse;
     fns.mEvalAttrDiffuseRoughness           = (uniform intptr_t) (void*) evalAttrDiffuseRoughness;
     /*fns.mGetAttrBssrdf                      = (uniform intptr_t) (void*) getAttrBssrdf; */
     /*fns.mEvalAttrScatteringColor            = (uniform intptr_t) (void*) evalAttrScatteringColor; */
