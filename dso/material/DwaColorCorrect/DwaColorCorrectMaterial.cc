@@ -56,7 +56,10 @@ public:
                              moonray::shading::BsdfBuilder &builder,
                              const ispc::DwaBaseParameters &params,
                              const ispc::DwaBaseUniformParameters &uParams,
-                             const ispc::DwaBaseLabels &labels) const override;
+                             const ispc::DwaBaseLabels &labels,
+                             const float* metalResponse = nullptr,
+                             const float* glassResponse = nullptr,
+                             const float* coatResponse = nullptr) const override;
 
     Vec3f resolveSubsurfaceNormal(TLState *tls,
                               const State& state) const override;
@@ -258,11 +261,15 @@ DwaColorCorrectMaterial::createLobes(const moonshine::dwabase::DwaBaseLayerable 
                                      moonray::shading::BsdfBuilder &bsdfBuilder,
                                      const ispc::DwaBaseParameters &params,
                                      const ispc::DwaBaseUniformParameters &uParams,
-                                     const ispc::DwaBaseLabels &labels) const
+                                     const ispc::DwaBaseLabels &labels,
+                                     const float* metalResponse,
+                                     const float* glassResponse,
+                                     const float* coatResponse) const
 {
     const DwaColorCorrectMaterial* me = static_cast<const DwaColorCorrectMaterial*>(this);
     const ispc::DwaColorCorrectMaterial* ispc = me->getISPCMaterialStruct();
-    me->mInputMtl->createLobes(me, tls, state, bsdfBuilder, params, ispc->mUParams, sLabels);
+    me->mInputMtl->createLobes(me, tls, state, bsdfBuilder, params, ispc->mUParams, sLabels,
+            metalResponse, glassResponse, coatResponse);
 }
 
 void
