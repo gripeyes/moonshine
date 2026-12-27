@@ -33,6 +33,15 @@
             "group": "Diffuse",
             "enable if": { "show_diffuse": "true" }
         },
+        "attrUsePorousDiffuse": {
+            "name": "use_porous_diffuse",
+            "label": "porous diffuse",
+            "comment": "Chalk, dust, dry clay and raw pigment. Diffuse roughness sets how loose the grains are and the albedo stays the color of the surface. Replaces EON. Zero roughness is Lambertian.",
+            "type": "Bool",
+            "default": "false",
+            "group": "Diffuse",
+            "enable if": { "show_diffuse": "true" }
+        },
         "attrDiffuseRoughness": {
             "name": "diffuse_roughness",
             "label": "diffuse roughness",

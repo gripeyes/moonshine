@@ -289,6 +289,7 @@ struct DwaBaseAttributeFuncs
     uniform intptr_t mGetAttrShowDiffuse;
     uniform intptr_t mEvalAttrAlbedo;
     uniform intptr_t mGetAttrUseEon;
+    uniform intptr_t mGetAttrUsePorousDiffuse;
     uniform intptr_t mEvalAttrDiffuseRoughness;
     uniform intptr_t mGetAttrSubsurface;
     uniform intptr_t mEvalAttrScatteringColor;
@@ -616,6 +617,7 @@ DWABASE_initDwaBaseAttributeFuncs(uniform DwaBaseAttributeFuncs &fns)
     fns.mGetAttrShowDiffuse                     = 0;
     fns.mEvalAttrAlbedo                         = 0;
     fns.mGetAttrUseEon               = 0;
+    fns.mGetAttrUsePorousDiffuse     = 0;
     fns.mEvalAttrDiffuseRoughness               = 0;
     fns.mGetAttrSubsurface                      = 0;
     fns.mEvalAttrScatteringColor                = 0;

@@ -989,6 +989,7 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
                                              mask);
             params.mDiffuseTransmissionBlendingBehavior = params1.mDiffuseTransmissionBlendingBehavior;
             params.mUseEon = mask < 0.5f ? params0.mUseEon : params1.mUseEon;
+            params.mUsePorousDiffuse = mask < 0.5f ? params0.mUsePorousDiffuse : params1.mUsePorousDiffuse;
             params.mDiffuseRoughness = lerp(params0.mDiffuseRoughness,
                                             params1.mDiffuseRoughness,
                                             mask);
@@ -998,6 +999,7 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
             params.mCreaseAttenuation = params1.mCreaseAttenuation;
             params.mDiffuseTransmissionBlendingBehavior = params1.mDiffuseTransmissionBlendingBehavior;
             params.mUseEon = params1.mUseEon;
+            params.mUsePorousDiffuse = params1.mUsePorousDiffuse;
             params.mDiffuseRoughness = params1.mDiffuseRoughness;
         } else {
             // only mtl0 has diffuse
@@ -1005,6 +1007,7 @@ void blendDiffuseParams(const ispc::BlendColorSpace colorSpace,
             params.mCreaseAttenuation = params0.mCreaseAttenuation;
             params.mDiffuseTransmissionBlendingBehavior = params0.mDiffuseTransmissionBlendingBehavior;
             params.mUseEon = params0.mUseEon;
+            params.mUsePorousDiffuse = params0.mUsePorousDiffuse;
             params.mDiffuseRoughness = params0.mDiffuseRoughness;
         }
 

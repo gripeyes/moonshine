@@ -1041,6 +1041,7 @@ DWABASE_resolveParameters(DWABASELAYERABLE_RESOLVE_PARAMS_FUNC_ARGS)
 
     if (dwaBase->mHints.mRequiresDiffuseParams || dwaBase->mHints.mRequiresToonDiffuseParams) {
         params->mUseEon = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrUseEon, me, false);
+        params->mUsePorousDiffuse = GETBOOLATTR(dwaBase->mAttrFuncs.mGetAttrUsePorousDiffuse, me, false);
         params->mDiffuseRoughness =
             saturate(EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrDiffuseRoughness, me, tls, state, 0.0f));
     }

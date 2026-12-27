@@ -235,7 +235,7 @@ addDielectricLobe(varying BsdfBuilder& bsdfBuilder,
                     transmissionWeight,
                     primaryIridescence);
 
-            dielectricBSDF.mDirectionalAlbedo = params->mUseEon;
+            dielectricBSDF.mDirectionalAlbedo = params->mUseEon || params->mUsePorousDiffuse;
             BsdfBuilder_addMicrofacetIsotropicBSDF(
                     bsdfBuilder,
                     dielectricBSDF,
@@ -801,7 +801,7 @@ DWABASE_addOuterSpecularLobes(varying BsdfBuilder &bsdfBuilder,
                     MICROFACET_GEOMETRIC_SMITH,
                     iridescence);
 
-            reflection.mDirectionalAlbedo = params->mUseEon;
+            reflection.mDirectionalAlbedo = params->mUseEon || params->mUsePorousDiffuse;
             BsdfBuilder_addMicrofacetIsotropicBRDF(
                     bsdfBuilder,
                     reflection,
@@ -1286,6 +1286,7 @@ DWABASE_createOpticalLobes(const uniform Material * uniform me,
                                  flatness,
                                  params->mToonDiffuseParams.mFlatnessFalloff);
             diffuseRefl.mUseEon = params->mUseEon;
+            diffuseRefl.mUsePorous = params->mUsePorousDiffuse;
             if (pigment) {
                 diffuseRefl.mPigmentEta = params->mOuterSpecularRefractiveIndex;
                 diffuseRefl.mPigmentCoverage = params->mOuterSpecular;
@@ -1614,6 +1615,7 @@ DWABASELAYERABLE_initParameters(varying DwaBaseParameters * uniform params)
     // diffuse params
     params->mAlbedo = sBlack;
     params->mUseEon = false;
+    params->mUsePorousDiffuse = false;
     params->mPolishedPigment = false;
     params->mDiffuseRoughness = 0.0f;
     params->mScatteringRadius = sBlack;

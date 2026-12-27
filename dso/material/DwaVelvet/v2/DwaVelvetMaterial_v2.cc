@@ -39,6 +39,7 @@ collectAttributeKeys()
     keys.mShowDiffuse                   = attrShowDiffuse;
     keys.mAlbedo                        = attrAlbedo;
     keys.mUseEon              = attrUseEon;
+    keys.mUsePorousDiffuse    = attrUsePorousDiffuse;
     keys.mDiffuseRoughness              = attrDiffuseRoughness;
     keys.mDiffuseTransmission           = attrDiffuseTransmission;
     keys.mDiffuseTransmissionColor      = attrDiffuseTransmissionColor;

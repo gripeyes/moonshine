@@ -944,7 +944,7 @@ public:
                         ispc::MICROFACET_GEOMETRIC_SMITH,
                         iridescence);
 
-                reflection.useDirectionalAlbedo(params.mUseEon);
+                reflection.useDirectionalAlbedo(params.mUseEon || params.mUsePorousDiffuse);
                 builder.addMicrofacetIsotropicBRDF(reflection,
                                                    params.mOuterSpecular,
                                                    ispc::BSDFBUILDER_PHYSICAL,
@@ -1202,6 +1202,7 @@ public:
         scene_rdl2::math::asCpp(params.mAlbedo) = scene_rdl2::math::sBlack;
         params.mDiffuseRoughness = 0.0f;
         params.mUseEon = false;
+        params.mUsePorousDiffuse = false;
         params.mPolishedPigment = false;
         scene_rdl2::math::asCpp(params.mScatteringRadius) = scene_rdl2::math::sBlack;
         scene_rdl2::math::asCpp(params.mWalkDistance) = scene_rdl2::math::sBlack;
