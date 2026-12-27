@@ -150,6 +150,19 @@ sampleHexTiles(const uniform PROJECTION_TriplanarTexture &texture,
     }
 }
 
+// Turn and mirror a tangent space vector with the 2D transform, without its scale.
+// The green channel points up and the t axis of the texture down.
+static Vec3f
+turnWithTexture(const uniform Xform3f& xform, const varying Vec3f& n)
+{
+    const uniform Vec3f a = transformVector(xform, Vec3f_ctor(1.f, 0.f, 0.f));
+    const uniform Vec3f b = transformVector(xform, Vec3f_ctor(0.f, 1.f, 0.f));
+    if (a.y == 0.f && b.x == 0.f && a.x >= 0.f && b.y >= 0.f) return n;
+    const float s = n.x / sqrt(a.x * a.x + b.x * b.x);
+    const float t = -n.y / sqrt(a.y * a.y + b.y * b.y);
+    return Vec3f_ctor(a.x * s + a.y * t, -(b.x * s + b.y * t), n.z);
+}
+
 // Blend the slopes of the pieces in the tangent plane of the cube face.
 static Vec3f
 sampleHexNormal(const uniform PROJECTION_TriplanarTexture &texture,
@@ -163,12 +176,6 @@ sampleHexNormal(const uniform PROJECTION_TriplanarTexture &texture,
                 const varying State& state,
                 varying float& normalLength)
 {
-    // Rotation and flips of the 2D transform, without its scale
-    const Vec3f a = transformVector(texture.m2DXform, Vec3f_ctor(1.f, 0.f, 0.f));
-    const Vec3f b = transformVector(texture.m2DXform, Vec3f_ctor(0.f, 1.f, 0.f));
-    const float scaleS = 1.f / sqrt(a.x * a.x + b.x * b.x);
-    const float scaleT = 1.f / sqrt(a.y * a.y + b.y * b.y);
-
     HexTile tiles[3];
     Col4f tx[3];
     sampleHexTiles(texture, hex, cubeface, st, dUdx, dUdy, tls, state, tiles, tx);
@@ -186,9 +193,7 @@ sampleHexNormal(const uniform PROJECTION_TriplanarTexture &texture,
         slopeS += tiles[i].cosine * s + tiles[i].sine * t;
         slopeT += tiles[i].cosine * t - tiles[i].sine * s;
     }
-    slopeS *= scaleS;
-    slopeT *= scaleT;
-    return normalize(Vec3f_ctor(a.x * slopeS + a.y * slopeT, -(b.x * slopeS + b.y * slopeT), 1.f));
+    return normalize(turnWithTexture(texture.m2DXform, Vec3f_ctor(slopeS, -slopeT, 1.f)));
 }
 
 // Only the face on the side of the normal is blended in, the opposite one needs no lookup.
@@ -353,6 +358,7 @@ PROJECTION_fillTriplanarNormalTextures(const int normalMapEncoding,
                 outputNormalLengths[cubeface] = length(tNormal);
                 tNormal = tNormal / outputNormalLengths[cubeface]; // normalize
             }
+            tNormal = turnWithTexture(triplanarTextures[index].m2DXform, tNormal);
         }
 
         // projector object-space tangent
