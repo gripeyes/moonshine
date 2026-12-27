@@ -14,9 +14,11 @@ sample(const uniform Map* uniform map, uniform ShadingTLState* uniform tls, cons
     float inputNormalLength = length(inputNormal);
 
     ReferenceFrame frame;
-    ReferenceFrame_init(frame, state.mN, normalize(state.mdPds));
+    float side;
+    const Vec3f tangent = getNormalMapTangent(tls, state, side);
+    ReferenceFrame_init(frame, state.mN, tangent);
     const Vec3f X = frame.mX;
-    const Vec3f Y = frame.mY;
+    const Vec3f Y = side * frame.mY;
     const Vec3f Z = frame.mZ;
 
     varying Vec3f outputNormal;

@@ -19,7 +19,6 @@ struct ImageNormalMap
     uniform Color mFatalColor;
     const uniform BASIC_TEXTURE_Data * uniform mTexture;
     const uniform UDIM_TEXTURE_Data * uniform mUdimTexture;
-    uniform int mReversedNormalsIndx;
 };
 
 ISPC_UTIL_EXPORT_UNIFORM_STRUCT_TO_HEADER(ImageNormalMap);
@@ -107,6 +106,10 @@ sampleNormal(const uniform NormalMap* uniform map,
         return Vec3f_ctor(N.x, N.y, N.z);
     }
 
+    // Directions of s and t in the texture
+    Vec2f axisS = Vec2f_ctor(1.f, 0.f);
+    Vec2f axisT = Vec2f_ctor(0.f, 1.f);
+
     varying Col4f tx;
     if (me->mTexture) {
         // rotation and scaling only for non-udim case
@@ -117,7 +120,11 @@ sampleNormal(const uniform NormalMap* uniform map,
         const uniform float theta = deg2rad(getAttrRotationAngle(map));
         if (!isZero(theta)) {
             rotateTexCoords(theta, rotationCenter, st, dsdx, dsdy, dtdx, dtdy);
+            axisS = Vec2f_ctor(cos(theta), -sin(theta));
+            axisT = Vec2f_ctor(sin(theta), cos(theta));
         }
+        if (scale.x < 0.f) { axisS.x = -axisS.x; axisT.x = -axisT.x; }
+        if (scale.y < 0.f) { axisS.y = -axisS.y; axisT.y = -axisT.y; }
         // Scale and translate coords.
         st.x = scale.x * st.x + offset.x;
         st.y = scale.y * st.y + offset.y;
@@ -178,13 +185,14 @@ sampleNormal(const uniform NormalMap* uniform map,
         normal = 2.0f * normal - Vec3f_ctor(1.0f, 1.0f, 1.0f);
     }
 
+    // Turn and mirror the bumps with the texture
+    normal = Vec3f_ctor(axisS.x * normal.x + axisS.y * normal.y, axisT.x * normal.x + axisT.y * normal.y, normal.z);
+
     // Transform from tangent space to shade space
-    varying bool reversedNormals = false;
-    if (isProvided(state, me->mReversedNormalsIndx)) {
-        reversedNormals = getBoolAttribute(tls, state, me->mReversedNormalsIndx);
-    }
-    const Vec3f statedPds = reversedNormals ? state.mdPds * -1.0f : state.mdPds * 1.0f;
-    const ReferenceFrame frame = ReferenceFrame_ctor(getN(state), normalize(statedPds));
+    float side;
+    const Vec3f tangent = getNormalMapTangent(tls, state, side);
+    const ReferenceFrame frame = ReferenceFrame_ctor(getN(state), tangent);
+    normal.y *= side;
     const Vec3f renderN = localToGlobal(frame, normal);
 
     // Don't normalize vector, need unnormalized length for

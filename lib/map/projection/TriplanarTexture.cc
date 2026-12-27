@@ -381,18 +381,25 @@ sampleHexTiles(TriplanarTexture& texture, const ispc::PROJECTION_HexTiling& hex,
     }
 }
 
+// Turn and mirror a tangent space vector with the 2D transform, without its scale.
+// The green channel points up and the t axis of the texture down.
+Vec3f
+turnWithTexture(const Xform3f& xform, const Vec3f& n)
+{
+    const Vec3f a = transformVector(xform, Vec3f(1.f, 0.f, 0.f));
+    const Vec3f b = transformVector(xform, Vec3f(0.f, 1.f, 0.f));
+    if (a.y == 0.f && b.x == 0.f && a.x >= 0.f && b.y >= 0.f) return n;
+    const float s = n.x / scene_rdl2::math::sqrt(a.x * a.x + b.x * b.x);
+    const float t = -n.y / scene_rdl2::math::sqrt(a.y * a.y + b.y * b.y);
+    return Vec3f(a.x * s + a.y * t, -(b.x * s + b.y * t), n.z);
+}
+
 // Blend the slopes of the pieces in the tangent plane of the cube face.
 Vec3f
 sampleHexNormal(TriplanarTexture& texture, const ispc::PROJECTION_HexTiling& hex, int cubeface, bool encoded,
                 const Vec2f& st, const Vec3f& dUdx, const Vec3f& dUdy,
                 moonray::shading::TLState* tls, const moonray::shading::State& state, float& normalLength)
 {
-    // Rotation and flips of the 2D transform, without its scale
-    const Vec3f a = transformVector(texture.m2DXform, Vec3f(1.f, 0.f, 0.f));
-    const Vec3f b = transformVector(texture.m2DXform, Vec3f(0.f, 1.f, 0.f));
-    const float scaleS = 1.f / scene_rdl2::math::sqrt(a.x * a.x + b.x * b.x);
-    const float scaleT = 1.f / scene_rdl2::math::sqrt(a.y * a.y + b.y * b.y);
-
     float slopeS = 0.f, slopeT = 0.f;
     normalLength = 0.f;
     sampleHexTiles(texture, hex, cubeface, st, dUdx, dUdy, tls, state, [&](const HexTile& tile, const Color& tx) {
@@ -404,9 +411,7 @@ sampleHexNormal(TriplanarTexture& texture, const ispc::PROJECTION_HexTiling& hex
         slopeS += tile.cosine * s + tile.sine * t;
         slopeT += tile.cosine * t - tile.sine * s;
     });
-    slopeS *= scaleS;
-    slopeT *= scaleT;
-    return normalize(Vec3f(a.x * slopeS + a.y * slopeT, -(b.x * slopeS + b.y * slopeT), 1.f));
+    return normalize(turnWithTexture(texture.m2DXform, Vec3f(slopeS, -slopeT, 1.f)));
 }
 
 } // namespace
@@ -561,6 +566,7 @@ fillTriplanarNormalTextures(const int normalMapEncoding,
                 outputNormalLengths[cubeface] = length(tNormal);
                 tNormal = tNormal / outputNormalLengths[cubeface]; // normalize
             }
+            tNormal = turnWithTexture(texture.m2DXform, tNormal);
         }
 
         // projector object-space tangent

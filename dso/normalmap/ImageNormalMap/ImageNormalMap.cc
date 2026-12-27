@@ -196,9 +196,6 @@ ImageNormalMap::update()
         fatal("texture: ", filename, " is not valid");
     }
 
-    // Get whether or not the normals have been reversed
-    mOptionalAttributes.push_back(moonray::shading::StandardAttributes::sReversedNormals);
-    mIspc.mReversedNormalsIndx = moonray::shading::StandardAttributes::sReversedNormals.getIndex();
 }
 
 void
@@ -251,6 +248,9 @@ ImageNormalMap::sampleNormal(const scene_rdl2::rdl2::NormalMap* self,
         return;
     }
 
+    // Directions of s and t in the texture
+    Vec2f axisS(1.f, 0.f), axisT(0.f, 1.f);
+
     Color4 tx;
     if (me->mTexture) {
         // rotation and scaling only for non-udim case
@@ -261,7 +261,11 @@ ImageNormalMap::sampleNormal(const scene_rdl2::rdl2::NormalMap* self,
         float theta = deg2rad(me->get(attrRotationAngle));
         if (!isZero(theta)) {
             rotateTexCoords(theta, rotationCenter, st, dsdx, dsdy, dtdx, dtdy);
+            axisS = Vec2f(scene_rdl2::math::cos(theta), -scene_rdl2::math::sin(theta));
+            axisT = Vec2f(scene_rdl2::math::sin(theta), scene_rdl2::math::cos(theta));
         }
+        if (scale.x < 0.f) { axisS.x = -axisS.x; axisT.x = -axisT.x; }
+        if (scale.y < 0.f) { axisS.y = -axisS.y; axisT.y = -axisT.y; }
 
         // Scale and translate coords.
         st.x = scale.x * st.x + offset.x;
@@ -327,13 +331,14 @@ ImageNormalMap::sampleNormal(const scene_rdl2::rdl2::NormalMap* self,
         normal = 2.0f * normal - Vec3f(1.0f, 1.0f, 1.0f);
     }
 
+    // Turn and mirror the bumps with the texture
+    normal = Vec3f(axisS.x * normal.x + axisS.y * normal.y, axisT.x * normal.x + axisT.y * normal.y, normal.z);
+
     // Transform from tangent space to shade space
-    bool reversedNormals = false;
-    if (state.isProvided(moonray::shading::StandardAttributes::sReversedNormals)) {
-        reversedNormals = state.getAttribute(moonray::shading::StandardAttributes::sReversedNormals);
-    }
-    const scene_rdl2::math::Vec3f statedPds = reversedNormals ? state.getdPds() * -1.0f : state.getdPds() * 1.0f;
-    const ReferenceFrame frame(state.getN(), scene_rdl2::math::normalize(statedPds));
+    float side;
+    const Vec3f tangent = state.getNormalMapTangent(side);
+    const ReferenceFrame frame(state.getN(), tangent);
+    normal.y *= side;
     const Vec3f renderN = frame.localToGlobal(normal);
 
     // Don't normalize vector, need unnormalized length for
