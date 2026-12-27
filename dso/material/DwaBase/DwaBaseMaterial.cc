@@ -13,6 +13,9 @@
 
 #include <string>
 #include "LayerWalk.h"
+#include "FilmOptics.h"
+#include <memory>
+#include <moonray/rendering/shading/TextureColorManagement.h>
 
 using namespace scene_rdl2::math;
 using namespace moonray::shading;
@@ -106,11 +109,21 @@ collectAttributeKeys()
 
 } // end anonymous namespace
 
+struct FilmCache
+{
+    film::Matrix matrix;
+    film::Medium metal, glass;
+    float conductor[198], dielectric[198];
+    bool fixedMetal = false, fixedGlass = false;
+};
+
 RDL2_DSO_CLASS_BEGIN(DwaBaseMaterial, DwaBase)
 
 public:
     DwaBaseMaterial(const SceneClass& sceneClass, const std::string& name);
     ~DwaBaseMaterial() { }
+
+    std::unique_ptr<FilmCache> mFilm;
 
 private:
     void update() override;
@@ -155,6 +168,66 @@ DwaBaseMaterial::update()
     if (get(attrSpecularLightSet)) {
         dwabase->mSpecularLightSet = get(attrSpecularLightSet)->asA<scene_rdl2::rdl2::LightSet>();
     }
+    mFilm.reset();
+    const int source = std::clamp(get(attrMetalOptics),0,6);
+    const int target = get(attrFilmTarget);
+    if (!source && !target) return;
+    mFilm.reset(new FilmCache);
+    auto& cache = *mFilm;
+    using namespace moonray::shading::texture_color_management;
+    auto transform = createTextureProcessor("DwaBase metal and film", "lin_rec709");
+    if (transform.mUseLegacyFallback)
+        warn("Cannot resolve linear Rec.709 for physical optics. Using linear Rec.709. ",transform.mDiagnostic);
+    if (transform.mProcessor) {
+        for (int j=0; j<3; ++j) {
+            float rgb[3] = {};
+            rgb[j] = 1.f;
+            applyProcessor(reinterpret_cast<intptr_t>(transform.mProcessor.get()), rgb);
+            for (int c=0; c<3; ++c) cache.matrix.m[c][j] = rgb[c];
+        }
+    }
+    cache.metal.metal = source;
+    for (int c=0;c<3;++c) {
+        cache.metal.n[c] = std::clamp(get(attrMetalEta)[c],.001f,100.f);
+        cache.metal.k[c] = std::clamp(get(attrMetalK)[c],0.f,100.f);
+        cache.glass.n[c] = std::clamp(get(target == 2 ? attrClearcoatRefractiveIndex : attrRefractiveIndex),1.f,10.f);
+    }
+    cache.metal.index = cache.glass.index = std::clamp(get(attrFilmIor),1.f,3.f);
+    const float nm = std::clamp(get(attrFilmThicknessNm),0.f,2000.f);
+    cache.glass.thickness = nm;
+    cache.metal.thickness = target == 1 ? nm : 0;
+    cache.fixedMetal = source && (target != 1 || !getBinding(attrFilmThicknessNm));
+    cache.fixedGlass = (target == 1 || target == 2) && !getBinding(attrFilmThicknessNm);
+    if (cache.fixedMetal) film::build(cache.metal, cache.matrix, cache.conductor);
+    if (cache.fixedGlass) film::build(cache.glass, cache.matrix, cache.dielectric);
+}
+
+// The scalar and vector paths share the same integration and uniform cache.
+// A textured response lives until the current shading arena is released.
+extern "C" intptr_t
+dwaFilmTable(intptr_t material, intptr_t arena, int metal, float nm, float ior,
+             float r, float g, float b, float er, float eg, float eb)
+{
+    const FilmCache* cache = reinterpret_cast<const DwaBaseMaterial*>(material)->mFilm.get();
+    if (!cache) return 0;
+    if (metal && cache->fixedMetal) return reinterpret_cast<intptr_t>(cache->conductor);
+    if (!metal && cache->fixedGlass && cache->glass.n[0] == ior)
+        return reinterpret_cast<intptr_t>(cache->dielectric);
+    film::Medium s = metal ? cache->metal : cache->glass;
+    s.thickness = std::clamp(nm,0.f,2000.f);
+    if (!metal) {
+        for (auto& n : s.n) n = std::clamp(ior,1.f,10.f);
+    } else if (!s.metal) {
+        const auto artist = ShaderComplexIor::createComplexIorFromColor(Color(r,g,b),Color(er,eg,eb));
+        s.metal = 1;
+        for (int c=0;c<3;++c) {
+            s.n[c] = std::max(.001f,artist.getEta()[c]);
+            s.k[c] = artist.getAbsorption()[c];
+        }
+    }
+    auto* out = reinterpret_cast<scene_rdl2::alloc::Arena*>(arena)->allocArray<float>(198);
+    film::build(s,cache->matrix,out);
+    return reinterpret_cast<intptr_t>(out);
 }
 
 #include "PhysicalLayers.h"
@@ -173,6 +246,23 @@ DwaBaseMaterial::shade(const Material* self,
     initColorCorrectParameters(params);
 
     me->resolveParameters(tls, state, me->get(attrCastsCaustics), params);
+    auto filmTable = [](const DwaBaseMaterial* self, TLState* tls, int metal, float d, float n,
+                        const ispc::DwaBaseParameters& p) {
+        return dwaFilmTable(reinterpret_cast<intptr_t>(self),reinterpret_cast<intptr_t>(getArena(tls)),
+            metal,d,n,p.mMetallicColor.r,p.mMetallicColor.g,p.mMetallicColor.b,
+            p.mMetallicEdgeColor.r,p.mMetallicEdgeColor.g,p.mMetallicEdgeColor.b);
+    };
+    intptr_t metalTable = 0, glassTable = 0, coatTable = 0;
+    const int target = me->get(attrFilmTarget);
+    const int source = me->get(attrMetalOptics);
+    float nm = 0.f;
+    if (target && state.isEntering()) nm = clamp(evalFloat(me, attrFilmThicknessNm, tls, state),0.f,2000.f);
+    if (params.mMetallic > 0.f && (source || (target == 1 && nm > 0.f)))
+        metalTable = filmTable(me,tls,1,target == 1 ? nm : 0.f,1.f,params);
+    if (nm > 0.f && target == 1 && params.mMetallic < 1.f)
+        glassTable = filmTable(me,tls,0,nm,params.mRefractiveIndex,params);
+    if (nm > 0.f && target == 2 && params.mOuterSpecular > 0.f)
+        coatTable = filmTable(me,tls,0,nm,params.mOuterSpecularRefractiveIndex,params);
     if (me->get(attrPhysicalLayers) && state.isEntering() && (me->get(attrCastsCaustics) || !state.isCausticPath())) {
         LayerInput layers[3];
         layers[0].mask = evalFloat(me, attrLayer1Mask, tls, state);
@@ -209,10 +299,12 @@ DwaBaseMaterial::shade(const Material* self,
             layers[2].scattering = evalColor(me, attrLayer3Scattering, tls, state);
         }
         if (resolvePhysicalLayers(bsdfBuilder, tls, state, params, layers, sLabels,
-                                  me->get(attrLayerWalk) && !dwabase->mUParams.mThinGeometry)) return;
+                                  !metalTable && !glassTable && !coatTable && me->get(attrLayerWalk) && !dwabase->mUParams.mThinGeometry)) return;
     }
-    params.mPolishedPigment = me->get(attrPolishedPigment) && !me->get(attrClearcoatDarkening);
-    me->createLobes(me, tls, state, bsdfBuilder, params, dwabase->mUParams, sLabels);
+    params.mPolishedPigment = !coatTable && me->get(attrPolishedPigment) && !me->get(attrClearcoatDarkening);
+    me->createLobes(me, tls, state, bsdfBuilder, params, dwabase->mUParams, sLabels,
+        reinterpret_cast<const float*>(metalTable), reinterpret_cast<const float*>(glassTable),
+        reinterpret_cast<const float*>(coatTable));
 }
 
 Vec3f

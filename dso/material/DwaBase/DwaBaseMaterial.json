@@ -26,6 +26,74 @@
         ]
     },
     "attributes": {
+        "attrMetalOptics": {
+            "name": "metal_optics",
+            "label": "metal source",
+            "comment": "Set metallic and specular to one for solid metal. Artist uses the existing colours. Measured spectra from Johnson and Christy and McPeak et al.",
+            "type": "Int",
+            "default": "0",
+            "group": "Physical optics",
+            "flags": "FLAGS_ENUMERABLE",
+            "enum": {
+                "Artist colours": "0",
+                "Complex IOR": "1",
+                "Gold": "2",
+                "Silver": "3",
+                "Copper": "4",
+                "Iron": "5",
+                "Aluminium": "6"
+            }
+        },
+        "attrMetalEta": {
+            "name": "metal_eta",
+            "label": "metal n",
+            "comment": "Real refractive index in working RGB channels. Optical numbers, independent of colour conversion.",
+            "type": "Vec3f",
+            "default": "Vec3f(0.2f, 0.9f, 1.1f)",
+            "group": "Physical optics"
+        },
+        "attrMetalK": {
+            "name": "metal_k",
+            "label": "metal k",
+            "comment": "Extinction coefficient in working RGB channels.",
+            "type": "Vec3f",
+            "default": "Vec3f(3.9f, 2.45f, 2.14f)",
+            "group": "Physical optics"
+        },
+        "attrFilmTarget": {
+            "name": "film_target",
+            "label": "thin film on",
+            "comment": "Select one interface. Base affects primary metal and dielectric reflections. Physical layers use fast transport with film. Leave artistic iridescence off for physical colour.",
+            "type": "Int",
+            "default": "0",
+            "group": "Physical optics",
+            "flags": "FLAGS_ENUMERABLE",
+            "enum": {
+                "Off": "0",
+                "Base": "1",
+                "Clearcoat": "2",
+                "Layer 1": "3",
+                "Layer 2": "4",
+                "Layer 3": "5"
+            }
+        },
+        "attrFilmThicknessNm": {
+            "name": "film_thickness_nm",
+            "label": "film thickness (nm)",
+            "comment": "Zero removes the film. Connect a float map in nanometres, up to 2000.",
+            "type": "Float",
+            "default": "0.f",
+            "group": "Physical optics",
+            "flags": "FLAGS_BINDABLE"
+        },
+        "attrFilmIor": {
+            "name": "film_ior",
+            "label": "film IOR",
+            "comment": "Real refractive index of the transparent film, 1 to 3.",
+            "type": "Float",
+            "default": "1.4f",
+            "group": "Physical optics"
+        },
         "attrPhysicalLayers": {
             "name": "physical_layers",
             "label": "physical layers",

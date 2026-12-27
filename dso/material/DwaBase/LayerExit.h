@@ -7,7 +7,7 @@ extern "C" void dwaResolveLayerExit(uniform float input[], uniform float output[
 static inline bool
 resolvePhysicalLayers(BsdfBuilder &builder, uniform ShadingTLState *uniform tls,
              const State &state, const DwaBaseParameters &p, LayerInput layers[],
-             const uniform DwaBaseLabels *uniform labels, uniform bool quality)
+             const uniform DwaBaseLabels *uniform labels, varying bool quality)
 {
     const Vec3f n = getN(state), wo = getWo(asAnIntersection(state));
     const Vec2f minimum = getMinRoughness(state);

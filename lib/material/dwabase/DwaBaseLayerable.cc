@@ -267,7 +267,10 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                               moonray::shading::BsdfBuilder &builder,
                               const ispc::DwaBaseParameters &params,
                               const ispc::DwaBaseUniformParameters &uParams,
-                              const ispc::DwaBaseLabels &labels) const
+                              const ispc::DwaBaseLabels &labels,
+                              const float* metalResponse,
+                              const float* glassResponse,
+                              const float* coatResponse) const
 {
     // print out the parameters for debugging
     // std::cout << uParams << params << "\n";
@@ -395,7 +398,9 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                                   labels.mOuterSpecular, specularLightSet);
         }
     } else if (!scene_rdl2::math::isZero(params.mOuterSpecular) && state.isEntering() == true) {
+        builder.setFilmResponse(coatResponse);
         addOuterSpecularLobes(builder, params, uParams, labels, minRoughness, outerIridescence, specularLightSet);
+        builder.setFilmResponse(0);
     }
 
     // Glitter lobes
@@ -553,6 +558,7 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
 
         if (!scene_rdl2::math::isZero(metallicWeight)) {
             builder.startAdjacentComponents();
+            builder.setFilmResponse(metalResponse);
             addConductorLobe(builder, N, params, uParams, labels, shadingTangent,
                              roughness, minRoughness,
                              metallicWeight * (1.0f - secondaryWeight), primaryIridescence, specularLightSet);
@@ -561,6 +567,7 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                                  secondaryRoughness, minRoughness,
                                  metallicWeight * secondaryWeight, primaryIridescence, specularLightSet);
             }
+            builder.setFilmResponse(0);
             builder.endAdjacentComponents();
         }
 
@@ -626,6 +633,7 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
 
         const float dielectricWeight = params.mSpecular * (1.0f - params.mToonSpecularParams.mToonSpecular);
         const float transmissionWeight = params.mTransmission * (1.0f - params.mToonSpecularParams.mToonSpecular);
+        builder.setFilmResponse(glassResponse);
         addDielectricLobe(builder, N, params, uParams, labels, shadingTangent,
                           roughness, minRoughness, reflIor, refrIor, abbeNumber,
                           dielectricWeight, transmissionWeight,
@@ -637,6 +645,7 @@ DwaBaseLayerable::createLobes(const DwaBaseLayerable * const dwaBaseLayerable,
                               secondaryWeight, primaryIridescence, specularLightSet);
         }
 
+        builder.setFilmResponse(0);
         builder.endAdjacentComponents();
     }
 

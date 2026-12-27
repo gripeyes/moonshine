@@ -809,12 +809,25 @@ void DWABASE_addIndependentTransmissionLobe(varying BsdfBuilder &bsdfBuilder,
                                             uniform int label);
 
 // Base Class to create all the closures in the DwaBase architecture using the DwaBaseParameters provided
-void DWABASE_createLobes(const uniform Material * uniform me,
+void DWABASE_createOpticalLobes(const uniform Material * uniform me,
                          uniform ShadingTLState * uniform tls,
                          const varying State &state,
                          varying BsdfBuilder &bsdfBuilder,
                          const varying DwaBaseParameters * uniform params,
-                         const uniform DwaBaseUniformParameters * uniform uParams);
+                         const uniform DwaBaseUniformParameters * uniform uParams,
+                    varying intptr_t metalResponse,
+                    varying intptr_t glassResponse,
+                    varying intptr_t coatResponse);
+
+inline void DWABASE_createLobes(const uniform Material * uniform me,
+                         uniform ShadingTLState * uniform tls,
+                         const varying State &state,
+                         varying BsdfBuilder &bsdfBuilder,
+                         const varying DwaBaseParameters * uniform params,
+                         const uniform DwaBaseUniformParameters * uniform uParams)
+{
+    DWABASE_createOpticalLobes(me, tls, state, bsdfBuilder, params, uParams, 0, 0, 0);
+}
 
 extern void
 DWABASE_applyColorCorrectParameters(uniform ShadingTLState * uniform tls,
