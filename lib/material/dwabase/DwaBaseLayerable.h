@@ -936,7 +936,7 @@ public:
                         labels.mOuterSpecular,
                         lightSet);
             } else { // microfacet
-                const moonray::shading::MicrofacetIsotropicBRDF reflection(
+                moonray::shading::MicrofacetIsotropicBRDF reflection(
                         scene_rdl2::math::asCpp(params.mOuterSpecularNormal),
                         params.mOuterSpecularRefractiveIndex,
                         roughness,
@@ -944,6 +944,7 @@ public:
                         ispc::MICROFACET_GEOMETRIC_SMITH,
                         iridescence);
 
+                reflection.useDirectionalAlbedo(params.mUseEon);
                 builder.addMicrofacetIsotropicBRDF(reflection,
                                                    params.mOuterSpecular,
                                                    ispc::BSDFBUILDER_PHYSICAL,

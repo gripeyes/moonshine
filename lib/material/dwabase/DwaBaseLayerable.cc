@@ -198,7 +198,7 @@ addDielectricLobe(moonray::shading::BsdfBuilder &builder,
                               specularLightSet);
     } else {
         if (scene_rdl2::math::isZero(params.mAnisotropy)) {
-            const moonray::shading::MicrofacetIsotropicBSDF dielectricBSDF(
+            moonray::shading::MicrofacetIsotropicBSDF dielectricBSDF(
                     N,
                     reflIor,
                     roughnessClamped,
@@ -213,6 +213,7 @@ addDielectricLobe(moonray::shading::BsdfBuilder &builder,
                     transmissionWeight,
                     primaryIridescence);
 
+            dielectricBSDF.useDirectionalAlbedo(params.mUseEon);
             builder.addMicrofacetIsotropicBSDF(dielectricBSDF,
                                                weight,
                                                ispc::BSDFBUILDER_PHYSICAL,

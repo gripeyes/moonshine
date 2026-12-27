@@ -234,6 +234,7 @@ addDielectricLobe(varying BsdfBuilder& bsdfBuilder,
                     transmissionWeight,
                     primaryIridescence);
 
+            dielectricBSDF.mDirectionalAlbedo = params->mUseEon;
             BsdfBuilder_addMicrofacetIsotropicBSDF(
                     bsdfBuilder,
                     dielectricBSDF,
@@ -799,6 +800,7 @@ DWABASE_addOuterSpecularLobes(varying BsdfBuilder &bsdfBuilder,
                     MICROFACET_GEOMETRIC_SMITH,
                     iridescence);
 
+            reflection.mDirectionalAlbedo = params->mUseEon;
             BsdfBuilder_addMicrofacetIsotropicBRDF(
                     bsdfBuilder,
                     reflection,
