@@ -1084,10 +1084,13 @@ DWABASE_resolveParameters(DWABASELAYERABLE_RESOLVE_PARAMS_FUNC_ARGS)
         if (isEntering(state) && (castsCaustics || !isCausticPath(state))) {
             const float coat = params->mOuterSpecular;
             const float ior = params->mOuterSpecularRefractiveIndex;
-            const Color metallicDarkening = coatDarkening(params->mMetallicColor, coat, ior);
             params->mAlbedo = params->mAlbedo * coatDarkening(params->mAlbedo, coat, ior);
-            params->mMetallicColor = params->mMetallicColor * metallicDarkening;
-            params->mMetallicEdgeColor = params->mMetallicEdgeColor * metallicDarkening;
+            // A bending clearcoat already sums the metal reflection returns.
+            if (!dwaBase->mUParams.mOuterSpecularUseBending || dwaBase->mUParams.mThinGeometry) {
+                const Color metallicDarkening = coatDarkening(params->mMetallicColor, coat, ior);
+                params->mMetallicColor = params->mMetallicColor * metallicDarkening;
+                params->mMetallicEdgeColor = params->mMetallicEdgeColor * metallicDarkening;
+            }
         }
     }
 
