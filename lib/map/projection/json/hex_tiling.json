@@ -1,0 +1,45 @@
+{
+    "attributes": {
+        "attrHexTiling": {
+            "name": "hex_tiling",
+            "label": "hex tiling",
+            "type": "Bool",
+            "default": "false",
+            "group": "Hex Tiling",
+            "comment": "Hides texture repetition by blending randomly turned and shifted hexagonal pieces. Textures must tile, wrap around is always on. Maps with the same seed and settings stay aligned."
+        },
+        "attrHexRotation": {
+            "name": "hex_rotation",
+            "label": "hex rotation",
+            "type": "Float",
+            "default": "1.0f",
+            "min": "0.0f",
+            "max": "1.0f",
+            "group": "Hex Tiling",
+            "enable if": { "hex_tiling": "true" },
+            "comment": "Random turn of each piece. One is any direction. Use zero for weave, wood grain and brushed metal."
+        },
+        "attrHexOffset": {
+            "name": "hex_offset",
+            "label": "hex offset",
+            "type": "Float",
+            "default": "1.0f",
+            "min": "0.0f",
+            "max": "1.0f",
+            "group": "Hex Tiling",
+            "enable if": { "hex_tiling": "true" },
+            "comment": "Random shift of each piece, as a fraction of the texture."
+        },
+        "attrHexFalloff": {
+            "name": "hex_falloff",
+            "label": "hex falloff",
+            "type": "Float",
+            "default": "0.5f",
+            "min": "0.0f",
+            "max": "1.0f",
+            "group": "Hex Tiling",
+            "enable if": { "hex_tiling": "true" },
+            "comment": "Softness of the seams between pieces. Lower is sharper."
+        }
+    }
+}

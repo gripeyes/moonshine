@@ -24,6 +24,16 @@ struct PROJECTION_TriplanarTexture
     uniform Color mFatalColor;
 };
 
+// Seed, random turn, random shift and seam softness of the hexagonal pieces
+struct PROJECTION_HexTiling
+{
+    uniform bool mEnabled;
+    uniform int mSeed;
+    uniform float mRotation;
+    uniform float mOffset;
+    uniform float mFalloff;
+};
+
 struct PROJECTION_TriplanarData
 {
     const uniform Xform * uniform mProjectorXform;
@@ -36,6 +46,7 @@ struct PROJECTION_TriplanarData
     uniform float mTransitionWidthPower;
     uniform int mTextureIndices[6];
     uniform int mReversedNormalsIndx;
+    uniform PROJECTION_HexTiling mHexTiling;
 };
 
 void
@@ -77,7 +88,8 @@ PROJECTION_fillTriplanarTextures(uniform ShadingTLState* uniform tls,
                                  const varying Vec3f& pos_ddy,
                                  const varying Vec3f& pos_ddz,
                                  varying Vec3f& outputBlending,
-                                 varying Col4f * outputColors);
+                                 varying Col4f * outputColors,
+                                 const uniform PROJECTION_HexTiling& hexTiling);
 
 void
 PROJECTION_fillTriplanarNormalTextures(const int normalMapEncoding,
@@ -94,5 +106,6 @@ PROJECTION_fillTriplanarNormalTextures(const int normalMapEncoding,
                                        const varying Vec3f& pos_ddz,
                                        varying Vec3f& outputBlending,
                                        varying Vec3f * outputNormals,
-                                       varying float * outputNormalLengths);
+                                       varying float * outputNormalLengths,
+                                       const uniform PROJECTION_HexTiling& hexTiling);
 
