@@ -54,8 +54,12 @@ struct Layer { // outside to inside. Beckmann alpha = rough^2 * (1 +/- aniso), t
     }
 };
 
+struct BoundaryIor {
+    double enter, exit;
+};
 struct Mat {
     const Layer* layers[3];
+    const BoundaryIor* boundaryIors[3];
     int count = 0;
     RGB rho;
     Layer substrate;
@@ -126,17 +130,20 @@ inline bool crossBoundary(V &d, double &w, const Layer &l, double ratio,
     double c = -v.dot(m), t = 0;
     if (c <= 0)
         return false;
+    reflect = metal || rnd() < F(c, ratio, t);
+    V o = reflect ? v + m * (2 * c) : v * ratio + m * (ratio * c - t);
+    const int outgoingSide = side * (reflect ? 1 : -1);
+    if (o.z * outgoingSide <= 0)
+        return false;
+    d = basis.world(o).unit();
+    if (d.z * outgoingSide <= 0)
+        return false;
     w *= smith(v, ax, ay) * c / std::abs(v.z * m.z);
     if (metal) {
         const auto color = metal->eval(float(c));
         for (int k = 0; k < 3; ++k)
             survival[k] *= color[k];
     }
-    reflect = metal || rnd() < F(c, ratio, t);
-    V o = reflect ? v + m * (2 * c) : v * ratio + m * (ratio * c - t);
-    d = basis.world(o).unit();
-    if (o.z * side * (reflect ? 1 : -1) <= 0 || d.z * side * (reflect ? 1 : -1) <= 0)
-        return false;
     w *= smith(o, ax, ay);
     return true;
 }
@@ -192,9 +199,9 @@ struct Walk {
                         survival[k] *= mat.rho[k];
                 }
             } else {
-                double ratio = (b ? mat.layers[b - 1]->ior : 1) / mat.layers[b]->ior;
+                const BoundaryIor& ior = *mat.boundaryIors[b];
                 bool reflected = false;
-                if (!crossBoundary(d, w, *mat.layers[b], down ? ratio : 1 / ratio, nullptr, survival,
+                if (!crossBoundary(d, w, *mat.layers[b], down ? ior.enter : ior.exit, nullptr, survival,
                                    reflected, rnd))
                     return {};
                 if (step == 0 && reflected)
@@ -388,6 +395,15 @@ inline void resolve(const float *in, float *table, int samples = 4096,
     if (!count) return;
     mat.substrate.prepare();
     for (int i = 0; i < count; ++i) films[i].prepare();
+    // Coverage can expose any earlier film, or air, above this boundary.
+    // Keep the exit ratio as the reciprocal of the rounded enter ratio.
+    BoundaryIor boundaryIors[3][3];
+    for (int i = 0; i < count; ++i) {
+        for (int from = 0; from <= i; ++from) {
+            const double enter = (from ? films[from - 1].ior : 1.) / films[i].ior;
+            boundaryIors[i][from] = {enter, 1 / enter};
+        }
+    }
     available -= gaps;
     // Identical free-flight distributions use one geometric path for
     // all bands, with separate Beer weights and conductor reflectances.
@@ -405,6 +421,7 @@ inline void resolve(const float *in, float *table, int samples = 4096,
         double white = 0;
         for (int i = 0; i < samples; ++i) {
             mat.count = 0;
+            int previous = 0;
             // Sample a nonempty column. Gaps retain the unmodified
             // native BSDF, including sharp metallic reflections.
             double choice = films[0].mask == 1 ? 0 : rng()*(1-gaps);
@@ -420,7 +437,9 @@ inline void resolve(const float *in, float *table, int samples = 4096,
                 } else if (films[j].mask < 1 && rng() >= films[j].mask) {
                     continue;
                 }
+                mat.boundaryIors[mat.count] = &boundaryIors[j][previous];
                 mat.layers[mat.count++] = &films[j];
+                previous = j + 1;
             }
             auto h = walk.sample(rng);
             white += h.white;
