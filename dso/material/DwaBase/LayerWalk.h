@@ -22,6 +22,29 @@ struct V {
     V cross(V b) const { return {y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x}; }
     V unit() const { return *this * (1 / std::sqrt(dot(*this))); }
 };
+
+inline int exitColumn(V d) {
+    const double x = std::abs(d.x), y = std::abs(d.y);
+    const bool steep = y > x;
+    const double major = steep ? y : x;
+    const double minor = steep ? x : y;
+    constexpr double tanPiOver8 = 0x1.a827999fcef32p-2;
+    const double halfOctant = major * tanPiOver8;
+    // Keep atan2 rounding on the axes and around all sector boundaries.
+    // The lower bound keeps the scaled tolerance normal in double precision.
+    const double tolerance = major * 0x1p-46;
+    if (major >= 0x1p-976 && minor > tolerance &&
+        major - minor > tolerance && std::abs(minor - halfOctant) > tolerance) {
+        int col = minor < halfOctant ? 0 : 1;
+        if (steep) col = 3 - col;
+        if (d.x < 0) col = 7 - col;
+        if (d.y < 0) col = 15 - col;
+        return col;
+    }
+    const double angle = std::atan2(d.y, d.x);
+    return std::isnan(angle) ? 0 : int(std::floor(angle * 8 / pi)) & 15;
+}
+
 using RGB = std::array<double, 3>;
 struct Frame {
     V x, y, z;
@@ -427,7 +450,7 @@ inline void resolve(const float *in, float *table, int samples = 4096,
             if (!(h.white > 0 && std::isfinite(h.white)))
                 continue;
             int row = std::min(7, int(8 * h.d.z * h.d.z));
-            int col = int(std::floor(std::atan2(h.d.y, h.d.x) * 8 / pi)) & 15;
+            int col = exitColumn(h.d);
             for (int band = k; band < stop; ++band) {
                 double value = h.white * h.throughput[band] / samples;
                 table[3 * (row * 16 + col) + band] += float(128 * value);
