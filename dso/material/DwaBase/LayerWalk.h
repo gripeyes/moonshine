@@ -169,6 +169,7 @@ struct Walk {
     int c, end;
     mutable long long lost = 0;
     Walk(const Mat &m, V o, int ch, int stop) : mat(m), wo(o), c(ch), end(stop) {}
+    template <bool hasTransparentBand>
     Hit sample(RNG &rnd) const {
         V d = wo * (-1);
         double w = 1;
@@ -191,8 +192,12 @@ struct Walk {
                 const double s = l.scatter[c];
                 double dist = s > 0 ? -std::log(rnd()) / s : INFINITY;
                 // Sample scattering optical depth; absorption is continuous.
-                for (int k = c; k < end; ++k)
-                    survival[k] *= std::exp(-l.absorb[k] * std::min(flight, dist));
+                const double segment = std::min(flight, dist);
+                const bool finiteSegment = hasTransparentBand && std::isfinite(segment);
+                for (int k = c; k < end; ++k) {
+                    if (!hasTransparentBand || l.absorb[k] != 0. || !finiteSegment)
+                        survival[k] *= std::exp(-l.absorb[k] * segment);
+                }
                 if (dist < flight) {
                     depth = std::clamp(depth - d.z * dist, 0., l.mm);
                     d = scatter(d, l.g, rnd);
@@ -425,6 +430,12 @@ inline void resolve(const float *in, float *table, int samples = 4096,
         }
         RNG rng{0x9e3779b97f4a7c15ull};
         Walk walk(mat, wo, k, stop);
+        // Choose the kernel once per free-flight distribution. Fully
+        // absorbing bands keep the unconditional Beer weight.
+        bool hasTransparentBand = false;
+        for (int i = 0; i < count; ++i)
+            for (int band = k; band < stop; ++band)
+                hasTransparentBand |= films[i].absorb[band] == 0.;
         double white = 0;
         for (int i = 0; i < samples; ++i) {
             mat.count = 0;
@@ -445,7 +456,7 @@ inline void resolve(const float *in, float *table, int samples = 4096,
                 }
                 mat.layers[mat.count++] = &films[j];
             }
-            auto h = walk.sample(rng);
+            auto h = hasTransparentBand ? walk.sample<true>(rng) : walk.sample<false>(rng);
             white += h.white;
             if (!(h.white > 0 && std::isfinite(h.white)))
                 continue;
