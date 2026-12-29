@@ -104,8 +104,8 @@
         },
         "attrLayerWalk": {
             "name": "layer_walk",
-            "label": "layer walk",
-            "comment": "Slow quality mode in air for plain diffuse paint (specular and diffuse roughness zero) or rough metal (metallic and specular one, roughness at least 0.1). Uses a stochastic exit table. Glass, subsurface, mixed lobes, buried mirrors and scattering depths above four use fast flux adding.",
+            "label": "accurate layers",
+            "comment": "Traces light through the layers, with rough, bumped and brushed interfaces. Slower and a little noisier. Works on plain diffuse paint (specular and diffuse roughness zero) or metal (metallic and specular one). Other bases and layers with a thin film use the fast mode.",
             "type": "Bool",
             "default": "false",
             "group": "Physical layers"
@@ -218,6 +218,37 @@
                 "physical_layers": "true"
             }
         },
+        "attrLayer1Particles": {
+            "name": "layer_1_particles",
+            "label": "particles",
+            "comment": "Shape of the scattering particles. Grains follow scatter direction. Flakes lie flat in the layer, threads run along the surface tangent. Flakes and threads need accurate layers.",
+            "type": "Int",
+            "default": "0",
+            "group": "Layer 1",
+            "flags": "FLAGS_ENUMERABLE",
+            "enum": {
+                "Grains": "0",
+                "Flakes": "1",
+                "Threads": "2"
+            },
+            "enable if": {
+                "physical_layers": "true",
+                "layer_walk": "true"
+            }
+        },
+        "attrLayer1ParticleRoughness": {
+            "name": "layer_1_particle_roughness",
+            "label": "particle roughness",
+            "comment": "Low values align flakes or threads, one points them everywhere.",
+            "type": "Float",
+            "default": "0.5f",
+            "group": "Layer 1",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true",
+                "layer_walk": "true"
+            }
+        },
         "attrLayer2Mask": {
             "name": "layer_2_mask",
             "label": "coverage",
@@ -326,6 +357,37 @@
                 "physical_layers": "true"
             }
         },
+        "attrLayer2Particles": {
+            "name": "layer_2_particles",
+            "label": "particles",
+            "comment": "Shape of the scattering particles. Grains follow scatter direction. Flakes lie flat in the layer, threads run along the surface tangent. Flakes and threads need accurate layers.",
+            "type": "Int",
+            "default": "0",
+            "group": "Layer 2",
+            "flags": "FLAGS_ENUMERABLE",
+            "enum": {
+                "Grains": "0",
+                "Flakes": "1",
+                "Threads": "2"
+            },
+            "enable if": {
+                "physical_layers": "true",
+                "layer_walk": "true"
+            }
+        },
+        "attrLayer2ParticleRoughness": {
+            "name": "layer_2_particle_roughness",
+            "label": "particle roughness",
+            "comment": "Low values align flakes or threads, one points them everywhere.",
+            "type": "Float",
+            "default": "0.5f",
+            "group": "Layer 2",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true",
+                "layer_walk": "true"
+            }
+        },
         "attrLayer3Mask": {
             "name": "layer_3_mask",
             "label": "coverage",
@@ -432,6 +494,37 @@
             "flags": "FLAGS_BINDABLE",
             "enable if": {
                 "physical_layers": "true"
+            }
+        },
+        "attrLayer3Particles": {
+            "name": "layer_3_particles",
+            "label": "particles",
+            "comment": "Shape of the scattering particles. Grains follow scatter direction. Flakes lie flat in the layer, threads run along the surface tangent. Flakes and threads need accurate layers.",
+            "type": "Int",
+            "default": "0",
+            "group": "Layer 3",
+            "flags": "FLAGS_ENUMERABLE",
+            "enum": {
+                "Grains": "0",
+                "Flakes": "1",
+                "Threads": "2"
+            },
+            "enable if": {
+                "physical_layers": "true",
+                "layer_walk": "true"
+            }
+        },
+        "attrLayer3ParticleRoughness": {
+            "name": "layer_3_particle_roughness",
+            "label": "particle roughness",
+            "comment": "Low values align flakes or threads, one points them everywhere.",
+            "type": "Float",
+            "default": "0.5f",
+            "group": "Layer 3",
+            "flags": "FLAGS_BINDABLE",
+            "enable if": {
+                "physical_layers": "true",
+                "layer_walk": "true"
             }
         },
         "attrPolishedPigment" : {

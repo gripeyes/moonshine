@@ -12,7 +12,7 @@
 #include <moonray/rendering/shading/MaterialApi.h>
 
 #include <string>
-#include "LayerWalk.h"
+#include "LayerFlux.h"
 #include "FilmOptics.h"
 #include <memory>
 #include <moonray/rendering/shading/TextureColorManagement.h>
@@ -310,6 +310,8 @@ DwaBaseMaterial::shade(const Material* self,
             layers[0].absorption = evalColor(me, attrLayer1Absorption, tls, state);
             layers[0].phase = evalFloat(me, attrLayer1Phase, tls, state);
             layers[0].scattering = evalColor(me, attrLayer1Scattering, tls, state);
+            layers[0].particles = me->get(attrLayer1Particles);
+            layers[0].particleRoughness = evalFloat(me, attrLayer1ParticleRoughness, tls, state);
         }
         layers[1].film = 0;
         layers[1].mask = evalFloat(me, attrLayer2Mask, tls, state);
@@ -324,6 +326,8 @@ DwaBaseMaterial::shade(const Material* self,
             layers[1].absorption = evalColor(me, attrLayer2Absorption, tls, state);
             layers[1].phase = evalFloat(me, attrLayer2Phase, tls, state);
             layers[1].scattering = evalColor(me, attrLayer2Scattering, tls, state);
+            layers[1].particles = me->get(attrLayer2Particles);
+            layers[1].particleRoughness = evalFloat(me, attrLayer2ParticleRoughness, tls, state);
         }
         layers[2].film = 0;
         layers[2].mask = evalFloat(me, attrLayer3Mask, tls, state);
@@ -338,6 +342,8 @@ DwaBaseMaterial::shade(const Material* self,
             layers[2].absorption = evalColor(me, attrLayer3Absorption, tls, state);
             layers[2].phase = evalFloat(me, attrLayer3Phase, tls, state);
             layers[2].scattering = evalColor(me, attrLayer3Scattering, tls, state);
+            layers[2].particles = me->get(attrLayer3Particles);
+            layers[2].particleRoughness = evalFloat(me, attrLayer3ParticleRoughness, tls, state);
         }
         if (resolvePhysicalLayers(bsdfBuilder, tls, state, params, layers, sLabels,
                                   !metalTable && !glassTable && !coatTable && me->get(attrLayerWalk) && !dwabase->mUParams.mThinGeometry, metalTable)) return;

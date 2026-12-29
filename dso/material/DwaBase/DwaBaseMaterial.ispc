@@ -152,6 +152,8 @@ shade(const uniform Material *      uniform  me,
             layers[0].absorption = evalAttrLayer1Absorption(me, tls, state);
             layers[0].phase = evalAttrLayer1Phase(me, tls, state);
             layers[0].scattering = evalAttrLayer1Scattering(me, tls, state);
+            layers[0].particles = getAttrLayer1Particles(me);
+            layers[0].particleRoughness = evalAttrLayer1ParticleRoughness(me, tls, state);
         }
         layers[1].film = 0;
         layers[1].mask = evalAttrLayer2Mask(me, tls, state);
@@ -166,6 +168,8 @@ shade(const uniform Material *      uniform  me,
             layers[1].absorption = evalAttrLayer2Absorption(me, tls, state);
             layers[1].phase = evalAttrLayer2Phase(me, tls, state);
             layers[1].scattering = evalAttrLayer2Scattering(me, tls, state);
+            layers[1].particles = getAttrLayer2Particles(me);
+            layers[1].particleRoughness = evalAttrLayer2ParticleRoughness(me, tls, state);
         }
         layers[2].film = 0;
         layers[2].mask = evalAttrLayer3Mask(me, tls, state);
@@ -180,6 +184,8 @@ shade(const uniform Material *      uniform  me,
             layers[2].absorption = evalAttrLayer3Absorption(me, tls, state);
             layers[2].phase = evalAttrLayer3Phase(me, tls, state);
             layers[2].scattering = evalAttrLayer3Scattering(me, tls, state);
+            layers[2].particles = getAttrLayer3Particles(me);
+            layers[2].particleRoughness = evalAttrLayer3ParticleRoughness(me, tls, state);
         }
         const uniform DwaBaseLabels* uniform labels = (const uniform DwaBaseLabels* uniform) getLabelsDataPtr(me);
         if (resolvePhysicalLayers(bsdfBuilder, tls, state, params, layers, labels,
