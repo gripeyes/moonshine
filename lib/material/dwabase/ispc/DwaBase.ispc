@@ -73,16 +73,23 @@ resolveNormalParams(const uniform DwaBase * uniform dwaBase,
             // The facets shadow each other, so the normal needs no bending
             params->mNormal = params->mDiffuseNormal;
         }
-        if (params->mNormalAAStrategy == NORMAL_AA_STRATEGY_DIRECTIONAL) {
-            const float dial = params->mNormalDial * params->mNormalDial * max(params->mNormalAADial, 0.0f);
-            params->mNormalVariance =
-                EVALVEC3FATTR(dwaBase->mAttrFuncs.mEvalAttrNormalVariance, me, tls, state, Vec3f_ctor(0.0f)) * dial;
-        }
-
         params->mEvalSubsurfaceNormalFn = dwaBase->mAttrFuncs.mEvalSubsurfaceNormal;
     } else {
         params->mNormal = state.mN;
         params->mDiffuseNormal = state.mN;
+    }
+    // Scalar DwaBase accepts an authored slope covariance without a normal
+    // texture. Avoid evaluating the dial for unbound, unfiltered materials.
+    if (!dwaBase->mNormalMap && dwaBase->mAttrFuncs.mGetAttrNormalAAStrategy &&
+        GETINTATTR(dwaBase->mAttrFuncs.mGetAttrNormalAAStrategy, me, 0) == NORMAL_AA_STRATEGY_DIRECTIONAL) {
+        params->mNormalAAStrategy = NORMAL_AA_STRATEGY_DIRECTIONAL;
+        params->mNormalDial = EVALFLOATATTR(dwaBase->mAttrFuncs.mEvalAttrInputNormalDial, me, tls, state, 1.0f);
+        params->mNormalAADial = GETFLOATATTR(dwaBase->mAttrFuncs.mGetAttrNormalAADial, me, tls, state, 1.0);
+    }
+    if (params->mNormalAAStrategy == NORMAL_AA_STRATEGY_DIRECTIONAL) {
+        const float dial = params->mNormalDial * params->mNormalDial * max(params->mNormalAADial, 0.0f);
+        params->mNormalVariance =
+            EVALVEC3FATTR(dwaBase->mAttrFuncs.mEvalAttrNormalVariance, me, tls, state, Vec3f_ctor(0.0f)) * dial;
     }
 }
 
