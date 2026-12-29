@@ -42,7 +42,9 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
 #endif
     // Never approximate an unrelated native lobe by pigment. In particular
     // the base owns glass transmission, EON, sheen and subsurface transport.
-    const bool metal = p.mMetallic == 1.f && p.mSpecular == 1.f && p.mSecondarySpecular == 0.f;
+    // Fast layers keep polished and brushed metal as a native lobe.
+    const bool metal = p.mMetallic == 1.f && p.mSpecular == 1.f && p.mSecondarySpecular == 0.f &&
+                       (quality || (p.mRoughness >= .1f && p.mAnisotropy == 0.f));
     const bool complexBase = volume ||
         p.mOuterSpecular != 0.f || p.mTransmission != 0.f || p.mFuzz != 0.f ||
         p.mFabricSpecular != 0.f || p.mGlitterVaryingParameters.mGlitterMask != 0.f ||
