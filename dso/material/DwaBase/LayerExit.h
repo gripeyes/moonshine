@@ -4,6 +4,10 @@
 #ifdef ISPC
 extern "C" void dwaResolveLayerExit(uniform float input[], uniform float output[], uniform intptr_t coating, uniform intptr_t base);
 #define EXIT_UNIFORM uniform
+// LayerFlux.h and LayeredTransport.h
+#define LAYER_INPUTS 73
+#define LT_FLOATS 104
+#define LT_FLUX 11
 static inline bool
 resolvePhysicalLayers(BsdfBuilder &builder, uniform ShadingTLState *uniform tls,
              const State &state, const DwaBaseParameters &p, LayerInput layers[],
@@ -19,9 +23,10 @@ resolvePhysicalLayers(BsdfBuilder &builder, uniform ShadingTLState *uniform tls,
 extern "C" void
 dwaResolveLayerExit(float input[], float output[], intptr_t coating, intptr_t base)
 {
-    layer_walk::resolve(input, output, input[14] > 0.f ? 4096 : 0,
+    layer_flux::resolve(input, output, input[14] > 0.f,
         reinterpret_cast<const film::Interface*>(coating), reinterpret_cast<const float*>(base));
 }
+static_assert(LT_FLOATS == 104 && LT_FLUX == 11 && LAYER_INPUTS == 73, "update the ISPC copy");
 #define EXIT_UNIFORM
 static inline bool
 resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
@@ -37,26 +42,27 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
 #endif
     // Never approximate an unrelated native lobe by pigment. In particular
     // the base owns glass transmission, EON, sheen and subsurface transport.
-    const bool metal = p.mMetallic == 1.f && p.mSpecular == 1.f && p.mRoughness >= .1f &&
-                       p.mAnisotropy == 0.f && p.mSecondarySpecular == 0.f;
+    const bool metal = p.mMetallic == 1.f && p.mSpecular == 1.f && p.mSecondarySpecular == 0.f;
     const bool complexBase = volume ||
         p.mOuterSpecular != 0.f || p.mTransmission != 0.f || p.mFuzz != 0.f ||
         p.mFabricSpecular != 0.f || p.mGlitterVaryingParameters.mGlitterMask != 0.f ||
         p.mIridescenceParameters.mIridescence != 0.f || p.mWalkMode != 0 ||
         dot(delta, delta) > 1.e-12f;
     const bool pigment = !complexBase && p.mSpecular == 0.f && p.mDiffuseRoughness == 0.f;
-    bool walk = quality && !complexBase && (pigment || metal) && min(minimum.x, minimum.y) == 0.f;
+    bool walk = quality && !complexBase && (pigment || metal);
     if (dot(n, wo) <= 0.f) return false;
 
     const Color rho = metal ? metallic : (pigment ? albedo : sWhite);
-    float input[64];
-    for (EXIT_UNIFORM int j = 0; j < 64; ++j) input[j] = 0.f;
+    float input[LAYER_INPUTS];
+    for (EXIT_UNIFORM int j = 0; j < LAYER_INPUTS; ++j) input[j] = 0.f;
     input[0] = n.x; input[1] = n.y; input[2] = n.z;
     input[3] = wo.x; input[4] = wo.y; input[5] = wo.z;
     input[6] = rho.r; input[7] = rho.g; input[8] = rho.b;
     input[9] = edge.r; input[10] = edge.g; input[11] = edge.b;
     input[12] = metal ? 1.f : 0.f;
-    input[13] = p.mRoughness;
+    input[13] = max(p.mRoughness, min(minimum.x, minimum.y));
+    input[70] = p.mAnisotropy;
+    input[71] = p.mShadingTangent.x; input[72] = p.mShadingTangent.y;
     input[31] = dp.x; input[47] = dp.y; input[63] = dp.z;
     intptr_t coating = 0;
     int count = 0;
@@ -64,15 +70,13 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
     for (EXIT_UNIFORM int i = 0; i < 3; ++i) {
         if (layers[i].mask <= 0.f) continue;
         const LayerInput &l = layers[i];
-        // Buried mirror events have delta mass, never store them as density.
         if (!l.film && !count && l.ior <= 1.f && (l.thickness_mm <= 0.f ||
             (l.absorption.r >= 1.f && l.absorption.g >= 1.f && l.absorption.b >= 1.f &&
              l.scattering.r <= 0.f && l.scattering.g <= 0.f && l.scattering.b <= 0.f))) {
             layers[i].mask = 0.f;
             continue;
         }
-        if (count > 0 && l.roughness <= 0.f) walk = false;
-        if (max(l.scattering.r, max(l.scattering.g,l.scattering.b))*l.thickness_mm > 4.f) walk = false;
+        if (max(l.scattering.r, max(l.scattering.g,l.scattering.b))*l.thickness_mm > 8.f) walk = false;
         gaps *= 1.f - clamp(l.mask, 0.f, 1.f);
         ++count;
         EXIT_UNIFORM int k = 16 + 16*i;
@@ -93,6 +97,7 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
         input[k+8] = l.absorption.r; input[k+9] = l.absorption.g; input[k+10] = l.absorption.b;
         input[k+11] = l.scattering.r; input[k+12] = l.scattering.g; input[k+13] = l.scattering.b;
         input[k+14] = l.phase;
+        input[64+2*i] = l.particles; input[65+2*i] = l.particleRoughness;
         if (l.film) {
             input[15] = i+1;
             coating = l.film;
@@ -102,15 +107,15 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
     if (!count) return false;
     input[14] = walk ? 1.f : 0.f;
     if (!walk && !pigment && !metal) { input[6] = 1.f; input[7] = 1.f; input[8] = 1.f; }
-    addVisibleInterfaces(builder, state, p, layers, labels);
+    addVisibleInterfaces(builder, state, p, layers, labels, walk);
 #ifdef ISPC
     // Allocate only for active lanes. The scalar solver and RNG sequence
     // are identical. Subsequent lobe sampling and evaluation stay vector.
     varying intptr_t address = 0;
     foreach_active (lane) {
-        uniform float packed[64];
-        for (uniform int j = 0; j < 64; ++j) packed[j] = extract(input[j], lane);
-        uniform float * uniform output = (uniform float * uniform)Arena_alloc(tls->mArena, packed[14] > 0.f ? 387*4 : 6*4);
+        uniform float packed[LAYER_INPUTS];
+        for (uniform int j = 0; j < LAYER_INPUTS; ++j) packed[j] = extract(input[j], lane);
+        uniform float * uniform output = (uniform float * uniform)Arena_alloc(tls->mArena, packed[14] > 0.f ? LT_FLOATS*4 : 6*4);
         dwaResolveLayerExit(packed, output, extract(coating,lane), extract(base,lane));
         address = (uniform intptr_t)output;
     }
@@ -127,7 +132,7 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
         BsdfBuilder_applyLayerTransmission(builder, transmission);
         return false;
     }
-    const Color flux = Color_ctor(table[384], table[385], table[386]);
+    const Color flux = Color_ctor(table[LT_FLUX], table[LT_FLUX+1], table[LT_FLUX+2]);
 
     FlatDiffuseBRDF exitLobe;
     FlatDiffuseBRDF_init(exitLobe, n, flux, 0.f, 0.f, 0.f, 0.f);
@@ -141,7 +146,7 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
     }
 #else
     float fast[6];
-    float* table = walk ? getArena(tls)->allocArray<float>(387) : fast;
+    float* table = walk ? getArena(tls)->allocArray<float>(LT_FLOATS) : fast;
     dwaResolveLayerExit(input, table, coating, base);
     if (!walk) {
         const Color back(table[0],table[1],table[2]);
@@ -154,7 +159,7 @@ resolvePhysicalLayers(BsdfBuilder &builder, TLState *tls, const State &state,
         return false;
     }
 
-    const Color flux(table[384], table[385], table[386]);
+    const Color flux(table[LT_FLUX], table[LT_FLUX+1], table[LT_FLUX+2]);
     FlatDiffuseBRDF exitLobe(n, flux, 0.f, 0.f, 0.f, 0.f);
     exitLobe.mLayerResponse = table;
     builder.addFlatDiffuseBRDF(exitLobe, 1.f, ispc::BSDFBUILDER_ADDITIVE,

@@ -13,6 +13,8 @@ struct LayerInput
     Color absorption;
     Color scattering;
     float phase;
+    float particles;
+    float particleRoughness;
     intptr_t film;
 };
 
@@ -23,7 +25,8 @@ addVisibleInterfaces(varying BsdfBuilder& builder,
                   const varying State& state,
                   const varying DwaBaseParameters& params,
                   const varying LayerInput layers[],
-                  const uniform DwaBaseLabels* uniform labels)
+                  const uniform DwaBaseLabels* uniform labels,
+                  const varying bool ggx)
 {
     const Vec3f stateNormal = getN(state);
     const Vec3f surfaceTangent = getdPds(state);
@@ -36,7 +39,8 @@ addVisibleInterfaces(BsdfBuilder& builder,
                   const State& state,
                   const ispc::DwaBaseParameters& params,
                   const LayerInput layers[],
-                  const ispc::DwaBaseLabels& labels)
+                  const ispc::DwaBaseLabels& labels,
+                  const bool ggx)
 {
     using std::sqrt;
     const Vec3f stateNormal = state.getN();
@@ -91,6 +95,20 @@ addVisibleInterfaces(BsdfBuilder& builder,
 #else
             const MirrorClearcoat coat(normal, eta, thickness, transmission, true);
             builder.addMirrorClearcoat(coat, mask, mode, labels.mOuterSpecular, reinterpret_cast<const scene_rdl2::rdl2::LightSet*>(params.mSpecularLightSet));
+#endif
+        } else if (ggx && layer.anisotropy == 0.f) {
+#ifdef ISPC
+            MicrofacetIsotropicClearcoat coat;
+            MicrofacetIsotropicClearcoat_init(coat, normal, eta, max(roughness, minRoughness),
+                    thickness, transmission, true, MICROFACET_DISTRIBUTION_GGX, MICROFACET_GEOMETRIC_SMITH);
+            BsdfBuilder_addMicrofacetIsotropicClearcoat(builder, coat, mask, mode,
+                                                        labels->mOuterSpecular, params.mSpecularLightSet);
+#else
+            const MicrofacetIsotropicClearcoat coat(normal, eta, max(roughness, minRoughness),
+                    thickness, transmission, true, ispc::MICROFACET_DISTRIBUTION_GGX,
+                    ispc::MICROFACET_GEOMETRIC_SMITH);
+            builder.addMicrofacetIsotropicClearcoat(coat, mask, mode, labels.mOuterSpecular,
+                    reinterpret_cast<const scene_rdl2::rdl2::LightSet*>(params.mSpecularLightSet));
 #endif
         } else {
             const float anisotropy = clamp(layer.anisotropy, -0.99f, 0.99f);
