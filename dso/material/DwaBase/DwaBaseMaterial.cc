@@ -13,7 +13,7 @@
 
 #include <string>
 #include "LayerFlux.h"
-#include "FilmOptics.h"
+#include <moonray/rendering/shading/bsdf/FilmOptics.h>
 #include <memory>
 #include <moonray/rendering/shading/TextureColorManagement.h>
 
