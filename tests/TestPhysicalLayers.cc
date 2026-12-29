@@ -27,8 +27,36 @@ static LtColor leaving(const float* table, LtVec wo, int samples, float* error =
     return sum;
 }
 
+// The short loop in reflected() has to match drawing from the lobe itself.
+static void testReflected()
+{
+    using scene_rdl2::math::Vec3f;
+    for (float rough : {.2f, .5f, .9f}) for (float aniso : {0.f, .6f}) for (float mu : {.15f, .5f, .95f}) {
+        layer_flux::Layer layer;
+        layer.ior = 1.7;
+        layer.rough = rough;
+        layer.aniso = aniso;
+        const float side = std::sqrt(1 - mu * mu);
+        const DielectricFresnel fresnel(1.f, 1.7f);
+        AnisoCookTorranceBsdfLobe lobe(Vec3f(0, 0, 1), Vec3f(1, 0, 0),
+            std::min(1.f, rough * std::sqrt(1 + aniso)), std::min(1.f, rough * std::sqrt(1 - aniso)));
+        lobe.setFresnel(const_cast<DielectricFresnel*>(&fresnel));
+        const BsdfSlice slice(Vec3f(0, 0, 1), Vec3f(side * .6f, side * .8f, mu), true, true,
+                              ispc::SHADOW_TERMINATOR_FIX_OFF);
+        double sum = 0;
+        for (int j = 0; j < 128; ++j) {
+            Vec3f wi;
+            float pdf;
+            const auto value = lobe.sample(slice, (j + .5f)/128, float(std::fmod((j + .5)*.61803398875, 1.)), wi, pdf);
+            if (pdf > 0) sum += value[0] / pdf / 128;
+        }
+        assert(std::abs(sum - layer_flux::reflected(layer, {side * .6, side * .8, mu})[0]) < 2e-4);
+    }
+}
+
 int main()
 {
+    testReflected();
     float input[LAYER_INPUTS] = {0,0,1, 0,0,1, 1,1,1, 1,1,1};
     input[31] = 1.f;
     float a[LT_FLOATS], b[LT_FLOATS];

@@ -44,44 +44,106 @@ struct Layer { // outside to inside. Beckmann alpha = rough^2 * (1 +/- aniso), t
     double particleRoughness = .5;
 };
 
-// Estimate directional reflectance with the native sampler (including
-// its null events). Smooth interfaces use the exact discrete probability.
+// The fixed draws for a rough interface: the slopes of the facet normals for unit
+// roughness, and the logarithm that picks their length.
+struct ReflectionDraws {
+    static constexpr int count = 128;
+    alignas(64) float x[count], y[count], length[count];
+    ReflectionDraws() {
+        for (int j = 0; j < count; j++) {
+            const double l = -std::log((j + .5) / count);
+            const double phi = 2 * pi * std::fmod((j + .5) * .61803398875, 1.);
+            length[j] = float(l);
+            x[j] = float(std::sqrt(l) * std::cos(phi));
+            y[j] = float(std::sqrt(l) * std::sin(phi));
+        }
+    }
+};
+
+// Exponential for -3 to 0 that compilers can vectorize. The relative error is below 1e-6.
+inline float smallExp(float x) {
+    x *= .125f;
+    float p = 1.f + x*(1.f + x*(1.f/2 + x*(1.f/6 + x*(1.f/24 + x*(1.f/120 + x*(1.f/720))))));
+    p *= p;
+    p *= p;
+    return p * p;
+}
+
+// Estimate directional reflectance with the draws of AnisoCookTorranceBsdfLobe::sample()
+// (including its null events). Its distribution cancels out of value over density up to
+// the widening of the roughness, which leaves a short loop without calls. This runs for
+// every shading point. Smooth interfaces use the exact discrete probability.
 inline RGB reflected(const Layer &l, V view) {
     using namespace moonray::shading;
     using scene_rdl2::math::Vec3f;
     if (!l.coating && l.ior == 1)
         return {};
     const Vec3f n(l.n.x, l.n.y, l.n.z), wo(view.x, view.y, view.z);
-    DielectricFresnel f(1.f, float(l.ior), l.coating ? l.coating->table : nullptr);
     if (l.rough == 0) {
+        const DielectricFresnel f(1.f, float(l.ior), l.coating ? l.coating->table : nullptr);
         const auto value = f.eval(float(std::abs(view.dot(l.n))));
         return {value[0], value[1], value[2]};
     }
-    const Vec3f tangent(l.tangent.x, l.tangent.y, l.tangent.z);
-    AnisoCookTorranceBsdfLobe lobe(n, tangent, float(std::min(1., l.rough * std::sqrt(1 + l.aniso))),
-                                   float(std::min(1., l.rough * std::sqrt(1 - l.aniso))));
-    lobe.setFresnel(&f);
-    BsdfSlice slice(Vec3f(0, 0, 1), wo, true, true, ispc::SHADOW_TERMINATOR_FIX_OFF);
-    // Each direction and its PDF are shared by all three film channels.
-    RGB sum = {};
-    constexpr int draws = 128;
-    for (int j = 0; j < draws; j++) {
-        Vec3f wi;
-        float pdf;
-        auto val =
-            lobe.sample(slice, (j + .5f) / draws, float(std::fmod((j + .5) * .61803398875, 1.)), wi, pdf);
-        if (pdf > 0) {
-            sum[0] += val[0] / pdf;
-            if (l.coating) {
-                sum[1] += val[1] / pdf;
-                sum[2] += val[2] / pdf;
-            }
-        }
+    const scene_rdl2::math::ReferenceFrame frame(n, Vec3f(l.tangent.x, l.tangent.y, l.tangent.z));
+    const float ox = scene_rdl2::math::dot(frame.getX(), wo);
+    const float oy = scene_rdl2::math::dot(frame.getY(), wo);
+    const float oz = scene_rdl2::math::dot(frame.getN(), wo);
+    if (oz <= 0)
+        return {};
+    // The lobe squares its roughness, and does not go below this
+    auto alpha = [&](double sign) {
+        const float r = float(std::min(1., l.rough * std::sqrt(1 + sign * l.aniso)));
+        return std::max(.001f, r * r);
+    };
+    const float ax = alpha(1), ay = alpha(-1);
+    // See CookTorranceBsdfLobe::widenRoughness(), which only works inside its own source file
+    const float widen = 1.2f - .2f * std::sqrt(oz);
+    const float sx = ax * widen, sy = ay * widen, narrow = 1 - widen * widen;
+    auto masking = [](float cosine, float slopeX, float slopeY) {
+        const float a = cosine / std::sqrt(slopeX * slopeX + slopeY * slopeY + 1.e-30f);
+        const float g = (3.535f * a + 2.181f * a * a) / (1.f + 2.276f * a + 2.577f * a * a);
+        return a < 1.6f ? g : 1.f;
+    };
+    const float scale = widen * widen * masking(oz, ox * ax, oy * ay) / oz;
+    const float ior = float(l.ior), eta2 = 1 / (ior * ior);
+
+    static const ReflectionDraws draws;
+    constexpr int count = ReflectionDraws::count;
+    alignas(64) float cosine[count], weight[count], uncoated[count];
+    for (int j = 0; j < count; j++) {
+        const float x = sx * draws.x[j], y = sy * draws.y[j];
+        const float length2 = 1 + x * x + y * y;
+        const float along = ox * x + oy * y + oz;     // view on the facet normal times its length
+        const float twice = 2 * along / length2;
+        const float iz = twice - oz;
+        const float g = masking(iz, (twice * x - ox) * ax, (twice * y - oy) * ay);
+        const float c = std::min(along / std::sqrt(length2), 1.f);
+        const float w = g * smallExp(narrow * draws.length[j]) * along;
+        weight[j] = along > 0 && iz > 0 ? w : 0.f;
+        cosine[j] = c;
+        const float ct = std::sqrt(1 - eta2 * (1 - c * c));
+        const float rs = (c - ior * ct) / (c + ior * ct), rp = (ior * c - ct) / (ior * c + ct);
+        uncoated[j] = .5f * (rs * rs + rp * rp);
     }
-    if (!l.coating)
+    RGB sum = {};
+    if (l.coating) {
+        for (int j = 0; j < count; j++) {
+            if (!weight[j]) continue;
+            const auto f = evalFilmResponse(l.coating->table, cosine[j]);
+            for (int k = 0; k < 3; k++)
+                sum[k] += weight[j] * f[k];
+        }
+    } else {
+        float lanes[8] = {};
+        for (int j = 0; j < count; j += 8)
+            for (int k = 0; k < 8; k++)
+                lanes[k] += weight[j + k] * uncoated[j + k];
+        for (float lane : lanes)
+            sum[0] += lane;
         sum.fill(sum[0]);
+    }
     for (double &value : sum)
-        value = std::clamp(value / draws, 0., 1.);
+        value = std::clamp(value * scale / count, 0., 1.);
     return sum;
 }
 
