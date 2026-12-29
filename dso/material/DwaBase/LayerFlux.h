@@ -2,7 +2,7 @@
 #pragma once
 // Reflected and transmitted flux of physical layers, and the description of a
 // layered shading point for LayeredTransport.h.
-#include "FilmOptics.h"
+#include <moonray/rendering/shading/bsdf/FilmOptics.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
