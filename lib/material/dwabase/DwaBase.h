@@ -325,6 +325,8 @@ struct DwaBaseAttributeKeys
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mWalkExitRoughness;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Rgb>     mWalkInteriorColor;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mWalkInteriorDensity;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mWalkFibers;
+    scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Vec3f>   mWalkFiberDirection;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Float>   mCreaseAttenuation;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::SceneObject *> mSubsurfaceTraceSet;
     scene_rdl2::rdl2::AttributeKey<scene_rdl2::rdl2::Bool>    mEnableSubsurfaceInputNormal;

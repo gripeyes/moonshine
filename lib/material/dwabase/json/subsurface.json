@@ -53,7 +53,7 @@
             "max": "0.8f",
             "comment": "Scattering direction bias. Positive values favor forward scattering.",
             "group": "Diffuse",
-            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy } { walk_fibers != 0 }"
         },
         "attrWalkExitIor": {
             "name": "walk_exit_ior",
@@ -98,6 +98,27 @@
             "comment": "How dense the inside of the object is. 1 scatters at the random walk distance, 0.5 at twice that distance, 0 is clear. Connect a map that depends on position.",
             "group": "Diffuse",
             "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+        },
+        "attrWalkFibers": {
+            "name": "walk_fibers",
+            "label": "random walk fibers",
+            "type": "Float",
+            "default": "0.0f",
+            "min": "0.0f",
+            "max": "1.0f",
+            "comment": "How strongly the inside is aligned like wood, muscle or silk. Light travels further along the fibers than across them. 0 is off. Replaces random walk anisotropy.",
+            "group": "Diffuse",
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy }"
+        },
+        "attrWalkFiberDirection": {
+            "name": "walk_fiber_direction",
+            "label": "random walk fiber direction",
+            "type": "Vec3f",
+            "default": "Vec3f(0.0f, 1.0f, 0.0f)",
+            "flags": "FLAGS_BINDABLE",
+            "comment": "Direction of the fibers in the space of the object. Connect a map that depends on position for curved fibers.",
+            "group": "Diffuse",
+            "disable when": "{ show_diffuse != 1 } { bssrdf != 'random walk' } { walk_input == legacy } { walk_fibers == 0 }"
         },
         "attrScatteringColor" : {
             "name": "scattering_color",

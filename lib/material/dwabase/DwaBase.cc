@@ -798,7 +798,10 @@ DwaBase::update()
                               getMap(getBinding(mAttrKeys.mWalkInteriorColor)),
                               getMap(getBinding(mAttrKeys.mWalkInteriorDensity)),
                               get(mAttrKeys.mWalkInteriorColor),
-                              get(mAttrKeys.mWalkInteriorDensity) };
+                              get(mAttrKeys.mWalkInteriorDensity),
+                              saturate(get(mAttrKeys.mWalkFibers)),
+                              get(mAttrKeys.mWalkFiberDirection),
+                              getMap(getBinding(mAttrKeys.mWalkFiberDirection)) };
             if (!mWalkInterior.isUniform()) {
                 mIspc.mWalkInterior = reinterpret_cast<intptr_t>(&mWalkInterior);
             }
@@ -856,6 +859,7 @@ DwaBase::update()
 
     mXform = std::make_unique<moonray::shading::Xform>(this, nullptr, nullptr, nullptr);
     mIspc.mXform = mXform->getIspcXform();
+    mWalkInterior.mXform = mXform.get();
 
     // Initialize pointers for evaluating normal maps in ISPC
     initializeNormalMap(this,
